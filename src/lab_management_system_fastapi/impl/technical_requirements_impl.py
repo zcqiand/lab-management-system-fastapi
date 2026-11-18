@@ -228,7 +228,9 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
     ) -> TechnicalRequirement:
         ctx = get_context()
         require_login(ctx)
-        row = self._scoped_row(inspection_object_code, inspection_parameter_code, judgment_standard_code)
+        row = self._scoped_row(
+            inspection_object_code, inspection_parameter_code, judgment_standard_code
+        )
         return _dto(row)
 
     async def technical_requirements_update_technical_requirement(
@@ -240,7 +242,9 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
     ) -> TechnicalRequirement:
         ctx = get_context()
         require_login(ctx)
-        row = self._scoped_row(inspection_object_code, inspection_parameter_code, judgment_standard_code)
+        row = self._scoped_row(
+            inspection_object_code, inspection_parameter_code, judgment_standard_code
+        )
         body = update_technical_requirement_request
         partial = {
             name: getattr(body, name)
@@ -286,6 +290,8 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
     ) -> None:
         ctx = get_context()
         require_login(ctx)
-        row = self._scoped_row(inspection_object_code, inspection_parameter_code, judgment_standard_code)
+        row = self._scoped_row(
+            inspection_object_code, inspection_parameter_code, judgment_standard_code
+        )
         ctx.session.delete(row)
         ctx.session.commit()
