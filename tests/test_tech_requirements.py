@@ -1,9 +1,10 @@
-"""批2 技术要求 red-first（M06.F06.I01）：业务三键 + tenant 收口，平台裸 List。
+"""批2 技术要求 red-first（M06.F06.I01）：业务三键，平台裸 List。
 
-镜像 lab-springboot TechnicalRequirementService + currentTenantIdOrDefault()：
-claim tenant_id 非空用之，否则 directory 默认租户（目录配置非字面量兜底，
-ADR-0019 合规）。种子：同三键双租户行（city-lab verified min30 —— 登录链富化
-tenant_key，2026-10-20 人裁 / TENANT-002 draft min25，降级原 ID）。
+镜像 lab-springboot TechnicalRequirementService。种子：双行（verified min30
+PAR-A / draft min25 PAR-B，异三键）。**无 tenant 面**（2026-11-09 人裁 tech_req
+归全局共享、DB 无 tenant_id 列；2026-11-18 账 11 收链追补摘除——nextjs R6-3
+同语义：认证但不过滤）；DTO 契约面 tenantId required 但 DB 无列，实现落 ''
+占位（挂账人裁）。
 
 契约差异点（REQ 澄清记录，2026-10-01 批6 CT live 修正）：springboot Mapper 缺省
 comparison=RequirementComparison.u，wire 值是 "≥"（u/u2 是 Java 枚举对 ≥/≤ 的
@@ -42,13 +43,16 @@ def test_list_bare_array_and_filters(db_client: TestClient, bearer: str) -> None
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert isinstance(body, list)  # 裸 List
-    assert len(body) == 1  # alice claim tenant_id=city-lab（tenant_key）→ 只见 verified 行
-    row = body[0]
-    assert row["tenantId"] == "city-lab"
-    assert row["verificationStatus"] == "verified"
-    assert row["minValue"] == 30
-    assert row["comparison"] == "≥"
-    assert row["grade"] == ""  # V020 收链后种子行变体族全 ''（'' 哨兵=不限维度）
+    assert len(body) == 2  # 全局编目：种子双行全可见（2026-11-09 人裁无租户面）
+    by_param = {r["inspectionParameterCode"]: r for r in body}
+    assert set(by_param) == {"PAR-A", "PAR-B"}
+    for row in body:
+        assert row["tenantId"] == ""  # DTO 契约面 required 但 DB 无列，'' 占位（挂账人裁）
+    verified_row = by_param["PAR-A"]
+    assert verified_row["verificationStatus"] == "verified"
+    assert verified_row["minValue"] == 30
+    assert verified_row["comparison"] == "≥"
+    assert verified_row["grade"] == ""  # V020 收链后种子行变体族全 ''（'' 哨兵=不限维度）
     # 四维过滤
     assert (
         len(
@@ -58,7 +62,7 @@ def test_list_bare_array_and_filters(db_client: TestClient, bearer: str) -> None
                 headers=headers,
             ).json()
         )
-        == 0  # draft 行是 TENANT-002 的
+        == 1  # draft 行=PAR-B（draft min25）
     )
     assert (
         len(
@@ -91,24 +95,26 @@ def test_list_bare_array_and_filters(db_client: TestClient, bearer: str) -> None
 
 
 @pytest.mark.fn("M06.F06.I01")
-def test_tenant_isolation_and_default_tenant_fallback(db_client: TestClient, bearer: str) -> None:
-    # claim tenant_id=city-lab（登录富化 tenant_key，2026-10-20 人裁）
+def test_global_catalog_visible_across_tenant_switch(db_client: TestClient, bearer: str) -> None:
+    """无租户面（2026-11-09 人裁）：切租户后编目全量可见，行面 tenantId=''。"""
     resp = db_client.get(_TRIPLE, headers=_auth(db_client, bearer))
     assert resp.status_code == 200
-    assert resp.json()["tenantId"] == "city-lab"
-    # 切换租户 → TENANT-002 行（draft min25，异三键：PG PK 三键下同三键
-    # 跨租户不可并存——REQ 澄清记录）
+    assert resp.json()["tenantId"] == ""  # DTO 占位（挂账人裁）
+    assert resp.json()["minValue"] == 30
+    # 切租户 → 编目不随 token 租户过滤，种子双行仍全见
     token2 = _switch(db_client, bearer, "TENANT-002")
     resp = db_client.get("/api/technical-requirements", headers=_auth(db_client, token2))
     body = resp.json()
-    assert len(body) == 1
-    assert body[0]["tenantId"] == "TENANT-002"
-    assert body[0]["inspectionParameterCode"] == "PAR-B"
-    assert body[0]["minValue"] == 25
-    assert body[0]["verificationStatus"] == "draft"
-    # tenant 隔离：TENANT-002 看不见 city-lab 的同三键行 → 404
-    resp = db_client.get(_TRIPLE, headers=_auth(db_client, token2))
-    assert resp.status_code == 404
+    assert len(body) == 2
+    assert {r["inspectionParameterCode"] for r in body} == {"PAR-A", "PAR-B"}
+    assert all(r["tenantId"] == "" for r in body)
+    # 异三键行（draft min25）三键 GET 可达
+    resp = db_client.get(
+        "/api/technical-requirements/OBJ-01/PAR-B/STD-1", headers=_auth(db_client, token2)
+    )
+    assert resp.status_code == 200
+    assert resp.json()["minValue"] == 25
+    assert resp.json()["verificationStatus"] == "draft"
 
 
 @pytest.mark.fn("M06.F06.I01")
@@ -155,7 +161,7 @@ def test_create_defaults_and_comparison_default(db_client: TestClient, bearer: s
     )
     assert resp.status_code == 200, resp.text
     body = resp.json()
-    assert body["tenantId"] == "city-lab"  # 落 claim 租户（city-lab）
+    assert body["tenantId"] == ""  # 无租户面：DTO 占位（挂账人裁）
     assert body["valueType"] == "numeric"
     assert body["judgmentMode"] == "manual"
     assert body["verificationStatus"] == "draft"
@@ -226,7 +232,7 @@ def test_update_partial_and_missing_404(db_client: TestClient, bearer: str) -> N
     assert body["minValue"] == 35
     assert body["valueType"] == "numeric"  # 未提及字段不动
     assert body["comparison"] == "≥"
-    assert body["tenantId"] == "city-lab"
+    assert body["tenantId"] == ""  # 无租户面：DTO 占位（挂账人裁）
     resp = db_client.put(
         "/api/technical-requirements/OBJ-01/PAR-A/STD-2",
         json={"minValue": 1},
@@ -236,7 +242,7 @@ def test_update_partial_and_missing_404(db_client: TestClient, bearer: str) -> N
 
 
 @pytest.mark.fn("M06.F06.I01")
-def test_delete_204_then_404_scoped_to_tenant(db_client: TestClient, bearer: str) -> None:
+def test_delete_204_then_404(db_client: TestClient, bearer: str) -> None:
     headers = _auth(db_client, bearer)
     # 先建（新三键），再删
     resp = db_client.post(

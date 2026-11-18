@@ -897,7 +897,6 @@ class InspectionTechnicalRequirements(Base):
         ),
         Index("idx_tech_req_object", "inspection_object_code"),
         Index("idx_tech_req_parameter", "inspection_parameter_code"),
-        Index("idx_tech_req_tenant", "tenant_id"),
     )
 
     inspection_object_code: Mapped[str] = mapped_column(Text, primary_key=True)
@@ -916,7 +915,7 @@ class InspectionTechnicalRequirements(Base):
     sort_order: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     created_at: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''::text"))
     updated_at: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''::text"))
-    tenant_id: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''::text"))
+    # tenant_id 已摘（2026-11-09 人裁 tech_req 归全局共享，DB 无列——账 11 收链追补）
     conditions: Mapped[str | None] = mapped_column(Text)
     min_value: Mapped[int | None] = mapped_column(Integer)
     max_value: Mapped[int | None] = mapped_column(Integer)

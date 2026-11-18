@@ -12,6 +12,13 @@
 
 ## [Unreleased]
 
+- refactor(tech-req): 技术要求全链摘除租户面（2026-11-18 账 11 收链追补，照 nextjs 624c26d
+  R6-3 同形——2026-11-09 人裁 tech_req 归全局共享，DB 无 tenant_id 列）。impl
+  list/create/_scoped_row/get/update/delete 全链摘 tenant；entities.py 摘 tenant_id 列与
+  idx_tech_req_tenant 索引（scratch 建库真源，session.get 全实体 SELECT 残留列必 42703）；
+  DTO 面 tenantId 落 '' 占位（契约 required vs DB 无列矛盾挂账人裁）。测试同步全局语义：
+  conftest 种子双行摘 tenant_id、test_tenant_isolation 改 test_global_catalog_visible_
+  across_tenant_switch（切租户编目全见）。全量 105/105 绿。
 - fix(tech-req): tech_req PK 扩维收链（账 11，V020 shared 0010_red_surge 镜像）——DB 变体列
   brand/model/spec/grade/sieve 已 NOT NULL DEFAULT ''（'' 哨兵=不限维度）进 8 列 PK、旧
   tech_req_brand/model/grade/spec_fk 四字典 FK 已撤。本仓 entities.py 是 scratch 库建库真源

@@ -5,8 +5,9 @@ lab-springboot TechnicalRequirementService（REQ-2026-003 T-3；注释标注参�
 2026-11-18——shared 0010_red_surge：变体列 NOT NULL DEFAULT ''，'' 哨兵=不限维度；
 旧 tech_req_brand/model/grade/spec_fk 四字典 FK 撤、两侧 relationship 同步摘）。
 三键 API = 精确命中变体族 '' 行（现库变体行全 ''，行级即族级；变体行族级语义无
-消费方，不顺手做——spring 同裁定）。tenant_id 是普通过滤列，所有读写按
-currentTenantIdOrDefault() 收口。缺省镜像：valueType=numeric、judgmentMode=
+消费方，不顺手做——spring 同裁定）。无 tenant_id（2026-11-09 人裁 tech_req 归全局
+共享——nextjs R6-3 同语义：认证但不过滤；2026-11-18 账 11 追补摘除，DB 无此列）。
+缺省镜像：valueType=numeric、judgmentMode=
 manual、verificationStatus=draft、sortOrder=0。comparison 缺省镜像 springboot
 Mapper（RequirementComparison.u，wire 值 "≥"——2026-10-01 CT live 修正）。
 """
@@ -24,7 +25,6 @@ from lab_management_system_fastapi.entities import (
 from lab_management_system_fastapi.impl.context import get_context
 from lab_management_system_fastapi.impl.errors import NotFoundError
 from lab_management_system_fastapi.impl.inspection_support import (
-    current_tenant_or_default,
     now_iso,
     require_login,
     require_non_blank,
@@ -48,7 +48,8 @@ from lab_management_system_fastapi.models.technical_requirement import (
 
 def _dto(row: InspectionTechnicalRequirements) -> TechnicalRequirement:
     return TechnicalRequirement(
-        tenantId=row.tenant_id,
+        # tenantId 契约面 required 但 DB 无列（挂账人裁）——落 '' 占位（StrictStr 拒 None）
+        tenantId="",
         inspectionObjectCode=row.inspection_object_code,
         inspectionParameterCode=row.inspection_parameter_code,
         judgmentStandardCode=row.judgment_standard_code,
@@ -78,7 +79,7 @@ def _dto(row: InspectionTechnicalRequirements) -> TechnicalRequirement:
 
 
 class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
-    """M06.F06：技术要求 CRUD（三键 + tenant 收口，平台裸 List）。"""
+    """M06.F06：技术要求 CRUD（三键，平台级编目无租户，平台裸 List）。"""
 
     async def technical_requirements_list_technical_requirements(
         self,
@@ -88,11 +89,9 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
         verification_status: str | None,
     ) -> list[TechnicalRequirement]:
         ctx = get_context()
-        claims = require_login(ctx)
-        tenant = current_tenant_or_default(ctx, claims)
+        require_login(ctx)
         rows = (
             ctx.session.query(InspectionTechnicalRequirements)
-            .filter(InspectionTechnicalRequirements.tenant_id == tenant)
             .order_by(
                 InspectionTechnicalRequirements.sort_order,
                 InspectionTechnicalRequirements.inspection_object_code,
@@ -120,8 +119,7 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
         self, create_technical_requirement_request: Any
     ) -> TechnicalRequirement:
         ctx = get_context()
-        claims = require_login(ctx)
-        tenant = current_tenant_or_default(ctx, claims)
+        require_login(ctx)
         body = create_technical_requirement_request
         require_non_blank(
             inspection_object_code=body.inspection_object_code,
@@ -166,7 +164,6 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
                 inspection_object_code=body.inspection_object_code,
                 inspection_parameter_code=body.inspection_parameter_code,
                 judgment_standard_code=body.judgment_standard_code,
-                tenant_id=tenant,
                 conditions=body.conditions,
                 min_value=body.min_value,
                 max_value=body.max_value,
@@ -185,8 +182,7 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
             )
             session.add(row)
         else:
-            # JPA merge 镜像：同 8 键覆盖全部载荷字段（含 None）+ tenant 归当前。
-            row.tenant_id = tenant
+            # JPA merge 镜像：同 8 键覆盖全部载荷字段（含 None）。
             row.conditions = body.conditions
             row.min_value = body.min_value
             row.max_value = body.max_value
@@ -210,18 +206,17 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
         session.refresh(row)
         return _dto(row)
 
-    def _scoped_row(self, ctx: Any, claims: dict[str, object], o: str, p: str, s: str) -> Any:
-        """三键 + tenant 双重定位；miss（含他人租户行）→ 404（隔离语义）。
+    def _scoped_row(self, o: str, p: str, s: str) -> Any:
+        """三键定位；miss → 404。
 
         三键 API = 精确命中变体族 '' 行（8 元组 identity，brand/model/spec/grade/
         sieve 传 ''——V020 '' 哨兵=不限维度，spring IdClass 便利构造子同裁定）。
         """
-        tenant = current_tenant_or_default(ctx, claims)
-        row = ctx.session.get(
+        row = get_context().session.get(
             InspectionTechnicalRequirements,
             (o, p, s, "", "", "", "", ""),
         )
-        if row is None or row.tenant_id != tenant:
+        if row is None:
             raise NotFoundError(f"technical requirement not found: {o}/{p}/{s}")
         return row
 
@@ -232,10 +227,8 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
         judgment_standard_code: str,
     ) -> TechnicalRequirement:
         ctx = get_context()
-        claims = require_login(ctx)
-        row = self._scoped_row(
-            ctx, claims, inspection_object_code, inspection_parameter_code, judgment_standard_code
-        )
+        require_login(ctx)
+        row = self._scoped_row(inspection_object_code, inspection_parameter_code, judgment_standard_code)
         return _dto(row)
 
     async def technical_requirements_update_technical_requirement(
@@ -246,10 +239,8 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
         update_technical_requirement_request: Any,
     ) -> TechnicalRequirement:
         ctx = get_context()
-        claims = require_login(ctx)
-        row = self._scoped_row(
-            ctx, claims, inspection_object_code, inspection_parameter_code, judgment_standard_code
-        )
+        require_login(ctx)
+        row = self._scoped_row(inspection_object_code, inspection_parameter_code, judgment_standard_code)
         body = update_technical_requirement_request
         partial = {
             name: getattr(body, name)
@@ -294,9 +285,7 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
         judgment_standard_code: str,
     ) -> None:
         ctx = get_context()
-        claims = require_login(ctx)
-        row = self._scoped_row(
-            ctx, claims, inspection_object_code, inspection_parameter_code, judgment_standard_code
-        )
+        require_login(ctx)
+        row = self._scoped_row(inspection_object_code, inspection_parameter_code, judgment_standard_code)
         ctx.session.delete(row)
         ctx.session.commit()
