@@ -48,7 +48,7 @@ def test_list_bare_array_and_filters(db_client: TestClient, bearer: str) -> None
     assert row["verificationStatus"] == "verified"
     assert row["minValue"] == 30
     assert row["comparison"] == "≥"
-    assert row["grade"] == "C30"
+    assert row["grade"] == ""  # V020 收链后种子行变体族全 ''（'' 哨兵=不限维度）
     # 四维过滤
     assert (
         len(
@@ -163,6 +163,53 @@ def test_create_defaults_and_comparison_default(db_client: TestClient, bearer: s
     resp = db_client.get("/api/technical-requirements/OBJ-02/PAR-B/STD-1", headers=headers)
     assert resp.status_code == 200
     assert resp.json()["maxValue"] == 5
+
+
+@pytest.mark.fn("M06.F06.I01")
+def test_create_three_key_body_variants_normalize_to_empty_string(
+    db_client: TestClient, bearer: str
+) -> None:
+    """账 11 收链（V020 PK 扩维镜像）：DB 变体列已 NOT NULL DEFAULT ''（'' 哨兵=
+    不限维度）进 8 列 PK、旧 SET NULL 字典 FK 已撤——写 NULL 即 23502 → 500，
+    三键 body 五变体必须归一 ''（springboot mapper / aspnetcore ?? "" 同形）。"""
+    headers = _auth(db_client, bearer)
+    resp = db_client.post(
+        "/api/technical-requirements",
+        json={
+            "inspectionObjectCode": "OBJ-02",
+            "inspectionParameterCode": "PAR-C",
+            "judgmentStandardCode": "STD-1",
+        },
+        headers=headers,
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["brand"] == ""
+    assert body["model"] == ""
+    assert body["spec"] == ""
+    assert body["grade"] == ""
+    assert body["sieve"] == ""
+
+
+@pytest.mark.fn("M06.F06.I01")
+def test_create_with_variants_keeps_provided_values(db_client: TestClient, bearer: str) -> None:
+    headers = _auth(db_client, bearer)
+    resp = db_client.post(
+        "/api/technical-requirements",
+        json={
+            "inspectionObjectCode": "OBJ-02",
+            "inspectionParameterCode": "PAR-C",
+            "judgmentStandardCode": "STD-2",
+            "brand": "HRB400",
+            "sieve": "4.75-9.5",
+        },
+        headers=headers,
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["brand"] == "HRB400"
+    assert body["sieve"] == "4.75-9.5"
+    assert body["model"] == ""  # 未传归一 ''，不写 NULL
 
 
 @pytest.mark.fn("M06.F06.I01")

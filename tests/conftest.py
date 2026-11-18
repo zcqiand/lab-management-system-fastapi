@@ -316,9 +316,9 @@ def _seed(conn: Any) -> None:
                 "config": None,
             },
         ],
-        # tech_req.grade → inspection_grades FK：补批3 catalog 形状的最小种子
-        # （grades PK=code、unique(tenant_id,code)、FK object SET NULL；本批只种 grades，
-        # brand/model/spec 同构待批3 实批）
+        # tech_req 变体族种子：V020（账 11 收链）后 tech_req→字典 FK 已撤，变体行
+        # 对齐家族 DB 事实「变体行全 ''」（三键 API=精确命中 '' 行）；grades 独立种子
+        # 保留（catalog 批用），brand/model/spec 同构待批3 实批
         InspectionGrades: [
             {
                 "code": "C30",
@@ -381,11 +381,11 @@ def _seed(conn: Any) -> None:
                 "clause": "6.3.1",
                 "source_page": 7,
                 "source_hash": "h1",
-                "brand": None,
-                "model": None,
-                "grade": "C30",
-                "spec": None,
-                "sieve": None,
+                "brand": "",
+                "model": "",
+                "grade": "",
+                "spec": "",
+                "sieve": "",
                 "remark": None,
                 "sort_order": 1,
                 "created_at": _T,
@@ -409,11 +409,11 @@ def _seed(conn: Any) -> None:
                 "clause": None,
                 "source_page": None,
                 "source_hash": None,
-                "brand": None,
-                "model": None,
-                "grade": "C25",
-                "spec": None,
-                "sieve": None,
+                "brand": "",
+                "model": "",
+                "grade": "",
+                "spec": "",
+                "sieve": "",
                 "remark": None,
                 "sort_order": 1,
                 "created_at": _T,

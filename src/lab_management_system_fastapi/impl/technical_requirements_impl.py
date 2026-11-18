@@ -1,11 +1,14 @@
 """TechnicalRequirementsApiImpl —— 技术要求面 5 端点实现，语义逐条对照
 lab-springboot TechnicalRequirementService（REQ-2026-003 T-3；注释标注参照方法）。
 
-业务三键 (object, parameter, standard) 为 PG 主键；tenant_id 是普通过滤列
-（springboot TechnicalRequirementKey 四部件在 PG 侧不可表达——REQ 澄清记录），
-所有读写按 currentTenantIdOrDefault() 收口。缺省镜像：valueType=numeric、
-judgmentMode=manual、verificationStatus=draft、sortOrder=0。comparison 契约
-枚举无 springboot 缺省 'u' 成员 → 缺失裁定 400（写库会毒化后续 list 500）。
+业务三键接口 + 变体族 brand/model/spec/grade/sieve 为 PG 主键（V020，账 11 收链
+2026-11-18——shared 0010_red_surge：变体列 NOT NULL DEFAULT ''，'' 哨兵=不限维度；
+旧 tech_req_brand/model/grade/spec_fk 四字典 FK 撤、两侧 relationship 同步摘）。
+三键 API = 精确命中变体族 '' 行（现库变体行全 ''，行级即族级；变体行族级语义无
+消费方，不顺手做——spring 同裁定）。tenant_id 是普通过滤列，所有读写按
+currentTenantIdOrDefault() 收口。缺省镜像：valueType=numeric、judgmentMode=
+manual、verificationStatus=draft、sortOrder=0。comparison 缺省镜像 springboot
+Mapper（RequirementComparison.u，wire 值 "≥"——2026-10-01 CT live 修正）。
 """
 
 from __future__ import annotations
@@ -95,6 +98,11 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
                 InspectionTechnicalRequirements.inspection_object_code,
                 InspectionTechnicalRequirements.inspection_parameter_code,
                 InspectionTechnicalRequirements.judgment_standard_code,
+                InspectionTechnicalRequirements.brand,
+                InspectionTechnicalRequirements.model,
+                InspectionTechnicalRequirements.spec,
+                InspectionTechnicalRequirements.grade,
+                InspectionTechnicalRequirements.sieve,
             )
             .all()
         )
@@ -125,14 +133,26 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
         # CT live 修正：原判「'u' 在契约枚举不可表达，缺失 400」误把 Java 名当
         # wire 值；wire 值 ≥ 可表达，缺省照镜像落 ≥）。
         comparison = body.comparison if body.comparison is not None else "≥"
+        # V020（账 11 收链）：变体列 NOT NULL DEFAULT ''——null 归一 ''（'' 哨兵=
+        # 不限维度），写 null 即 23502 → 500（springboot mapper / nextjs 同形）。
+        variants = {
+            name: getattr(body, name) if getattr(body, name) is not None else ""
+            for name in ("brand", "model", "spec", "grade", "sieve")
+        }
         session = ctx.session
         now = now_iso()
+        # dup 预查 3→8 键（8 元组 identity）：同 3 键不同变体组合 = 不同行。
         row = session.get(
             InspectionTechnicalRequirements,
             (
                 body.inspection_object_code,
                 body.inspection_parameter_code,
                 body.judgment_standard_code,
+                variants["brand"],
+                variants["model"],
+                variants["spec"],
+                variants["grade"],
+                variants["sieve"],
             ),
         )
         defaults = {
@@ -157,11 +177,7 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
                 clause=body.clause,
                 source_page=body.source_page,
                 source_hash=body.source_hash,
-                brand=body.brand,
-                model=body.model,
-                grade=body.grade,
-                spec=body.spec,
-                sieve=body.sieve,
+                **variants,
                 remark=body.remark,
                 created_at=now,
                 updated_at=now,
@@ -169,7 +185,7 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
             )
             session.add(row)
         else:
-            # JPA merge：同三键覆盖全部载荷字段（含 None）+ tenant 归当前
+            # JPA merge 镜像：同 8 键覆盖全部载荷字段（含 None）+ tenant 归当前。
             row.tenant_id = tenant
             row.conditions = body.conditions
             row.min_value = body.min_value
@@ -181,11 +197,11 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
             row.clause = body.clause
             row.source_page = body.source_page
             row.source_hash = body.source_hash
-            row.brand = body.brand
-            row.model = body.model
-            row.grade = body.grade
-            row.spec = body.spec
-            row.sieve = body.sieve
+            row.brand = variants["brand"]
+            row.model = variants["model"]
+            row.grade = variants["grade"]
+            row.spec = variants["spec"]
+            row.sieve = variants["sieve"]
             row.remark = body.remark
             for name, value in defaults.items():
                 setattr(row, name, value)
@@ -195,11 +211,15 @@ class TechnicalRequirementsApiImpl(BaseTechnicalRequirementsApi):
         return _dto(row)
 
     def _scoped_row(self, ctx: Any, claims: dict[str, object], o: str, p: str, s: str) -> Any:
-        """三键 + tenant 双重定位；miss（含他人租户行）→ 404（隔离语义）。"""
+        """三键 + tenant 双重定位；miss（含他人租户行）→ 404（隔离语义）。
+
+        三键 API = 精确命中变体族 '' 行（8 元组 identity，brand/model/spec/grade/
+        sieve 传 ''——V020 '' 哨兵=不限维度，spring IdClass 便利构造子同裁定）。
+        """
         tenant = current_tenant_or_default(ctx, claims)
         row = ctx.session.get(
             InspectionTechnicalRequirements,
-            (o, p, s),
+            (o, p, s, "", "", "", "", ""),
         )
         if row is None or row.tenant_id != tenant:
             raise NotFoundError(f"technical requirement not found: {o}/{p}/{s}")

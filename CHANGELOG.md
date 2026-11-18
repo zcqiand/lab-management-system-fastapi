@@ -12,4 +12,13 @@
 
 ## [Unreleased]
 
+- fix(tech-req): tech_req PK 扩维收链（账 11，V020 shared 0010_red_surge 镜像）——DB 变体列
+  brand/model/spec/grade/sieve 已 NOT NULL DEFAULT ''（'' 哨兵=不限维度）进 8 列 PK、旧
+  tech_req_brand/model/grade/spec_fk 四字典 FK 已撤。本仓 entities.py 是 scratch 库建库真源
+  （create_all），四处镜像：① entities PK 3→8 列、四变体列 Mapped[str] NOT NULL server_default
+  ''、四 FK 与两侧 relationship 同步摘（8 处）；② impl create 变体 null 归一 ''、dup 预查
+  8 元组 identity（同 3 键不同变体组合=不同行）；③ _scoped_row 三键 API=精确命中变体族 '' 行
+  （spring IdClass 便利构造子同裁定）；④ list order_by 变体族稳定序。conftest 种子行变体族
+  对齐家族 DB 事实「变体行全 ''」（grade C30/C25 FK 形状种子随 FK 撤除失效）。
+  +2 fnTest（归一/保留双面，M06.F06.I01）。全门 L0-L5 绿。
 - chore(rename): 系统显示名统一（suite 全家族批）——「实验室管理系统」→「建筑工程实验室管理系统」；「身份平台」名称位（标题/品牌/包描述/UI 标签）→「SaaS 多租户多应用身份平台」，行文短称保留。同批兄弟仓同节奏提交。
