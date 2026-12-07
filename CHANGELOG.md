@@ -12,6 +12,14 @@
 
 ## [Unreleased]
 
+- fix(deploy): deploy 脚本 CORS 补 lab-angular origin（2026-12-07 lab-angular prod 上线 CORS
+  勘误批镜像，rails 392077b 同批）——两处：bootstrap printf 缺省值 + origin 级 reconcile
+  loop 清单（本仓 loop rails 批已装，仅清单缺项）。prod 生效=VPS 手工 reconcile 随批
+  （fastapi.env append + 容器 rm/run，OPTIONS 204 实测收口）；go.go.env 同批手工已收
+  （债① 09667e9 同款）。dev 表（.env.example）不涉：家族 dev 表不含 angular dev origin。
+  兄弟仓注记：lab-laravel 同债②实测定性翻转为**非缺口**（laravel 无显式白名单，框架
+  HandleCors 默认 ACAO:* 全放行 + 请求头回显，lab-angular 直连本就可达，不改仓）。
+
 - refactor(tech-req): 技术要求全链摘除租户面（2026-11-18 账 11 收链追补，照 nextjs 624c26d
   R6-3 同形——2026-11-09 人裁 tech_req 归全局共享，DB 无 tenant_id 列）。impl
   list/create/_scoped_row/get/update/delete 全链摘 tenant；entities.py 摘 tenant_id 列与
