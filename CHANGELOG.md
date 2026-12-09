@@ -12,6 +12,10 @@
 
 ## [Unreleased]
 
+- fix(summary): **todayTestCount created_at 桶时区窗翻案——「今日」与渲染同钟（2026-12-10，1.B⑯ 批顺带核查实锤，rails 同族）**：`summary_impl` 取本机 `date.today()` 而 `created_at` 存 UTC ISO（`now_iso`）——+0800 机器 00:00-08:00 窗内两钟错位，新建单 created_at 日期（UTC 昨天）≠本机今日必漏计（窗内红例 `test_dashboard_today_counts_created_at_in_all_windows` delta 0≠1 实锤；既有 5 例是窗口免疫设计只测 testStartDate 桶，无证人）。修复=比较基准与渲染同钟：created_at 配 UTC 今日、test_start_date 业务日历日仍配本机今日。全量 110/110 绿、门 L0-L5 exit 0。**同面跨栈核查挂账**：springboot/aspnetcore/laravel/go/nextjs 同款两钟比较逐仓核查（随本批回放）。
+
+- fix(auth): **1.B⑯ 三缺陷批② refresh 租户保留链（2026-12-10，六仓回放第二仓，nextjs 6517279 / rails c2e263b 镜像）**——修前 RT 不嵌 tenant_id（`JwtIssuer.issue_refresh` 两参，claim 恒空）+ refresh 只读 RT claim：每次刷新静默重置回快照首租户（switch-tenant 已选租户被冲掉）。修复四面：①`impl/security.py` `issue_refresh` 第三可选参 tenant_id（嵌 RT claim）+ `verify` 加 `ignore_expiration` 开关（verify_exp 取反透传 PyJWT）；②`impl/auth_impl.py` `_session` 发 RT 即嵌已选租户（login/callback/switch/refresh 全路径）+ `_retained_tenant`（链 1 Authorization 头 access claim ignoreExpiration 验签，陈旧/异签/伪造静默跳过 → 链 2 RT claim）+ `_refresh_current`（链 3 保留租户 ∈ 快照 membership 才生效，∉ 弃用落快照首租户；空快照 claim 仍生效）；③controller 免改——impl 经 get_context() 直读 Authorization 头（require_bearer 同缝）。TDD：test_auth_batch1 四新例红目击 4F（gate --only L4 取证 phase lock 正门出红→--to green）→ 27/27 绿 → 门 L0-L5 exit 0。**兄弟仓同步清单**：springboot/aspnetcore/laravel/go 四仓同缺陷回放（本批后续）；prod tag 部署随批尾。
+
 - fix(deploy): deploy 脚本 CORS 补 lab-angular origin（2026-12-07 lab-angular prod 上线 CORS
   勘误批镜像，rails 392077b 同批）——两处：bootstrap printf 缺省值 + origin 级 reconcile
   loop 清单（本仓 loop rails 批已装，仅清单缺项）。prod 生效=VPS 手工 reconcile 随批

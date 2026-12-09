@@ -49,9 +49,15 @@ class JwtIssuer:
             payload["tenant_id"] = tenant_id
         return str(jwt.encode(payload, self._key, algorithm="HS256"))
 
-    def issue_refresh(self, user_id: str, saas_refresh_token: str) -> str:
+    def issue_refresh(
+        self, user_id: str, saas_refresh_token: str, tenant_id: str | None = None
+    ) -> str:
         """签 refresh token，载荷内嵌 saas refresh token；空值 400
-        （springboot IllegalArgument 镜像）。"""
+        （springboot IllegalArgument 镜像）。
+
+        tenant_id 可选嵌 RT claim（1.B⑯ 三缺陷批②，nextjs 6517279 / rails c2e263b
+        镜像）：login/callback/switch/refresh 发 RT 即嵌已选租户，refresh 保留链靠它。
+        """
         if not saas_refresh_token:
             raise BadRequestError("saasRefreshToken required for refresh token")
         now = _epoch()
@@ -63,10 +69,16 @@ class JwtIssuer:
             "typ": "refresh",
             "iss": self._issuer,
         }
+        if tenant_id:
+            payload["tenant_id"] = tenant_id
         return str(jwt.encode(payload, self._key, algorithm="HS256"))
 
-    def verify(self, token: str) -> dict[str, object]:
-        """验签 + iss + exp（PyJWT 默认含 exp 校验）；失败 401（调用方 refresh 路径再加前缀）。"""
+    def verify(self, token: str, *, ignore_expiration: bool = False) -> dict[str, object]:
+        """验签 + iss + exp（PyJWT 默认含 exp 校验）；失败 401（调用方 refresh 路径再加前缀）。
+
+        ignore_expiration：refresh 保留链头链用——401 触发的刷新通常发生在 access
+        已过期之后，只信签名不信时效（nextjs verify opts.ignoreExpiration 同款）。
+        """
         if not token:
             raise InvalidCredentialsError("token is empty")
         try:
@@ -75,7 +87,7 @@ class JwtIssuer:
                 key=self._key,
                 algorithms=["HS256"],
                 issuer=self._issuer,
-                options={"verify_aud": False},
+                options={"verify_aud": False, "verify_exp": not ignore_expiration},
             )
         except jwt.PyJWTError as exc:
             raise InvalidCredentialsError(str(exc)) from exc

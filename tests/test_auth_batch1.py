@@ -9,6 +9,8 @@
 
 from __future__ import annotations
 
+import time
+
 import jwt as pyjwt
 import pytest
 from fastapi.testclient import TestClient
@@ -449,6 +451,78 @@ def test_refresh_rejects_access_token(app_client: TestClient) -> None:
     token = login(app_client)["token"]
     resp = app_client.post("/api/auth/refresh", json={"refreshToken": token})
     assert resp.status_code == 401  # typ=access 不是 refresh token
+
+
+# === 1.B⑯ 三缺陷批② refresh 租户保留链（nextjs 6517279 / rails c2e263b 镜像） ===
+
+
+def expired_access_token(sub: str, tenant_id: str) -> str:
+    """已过期但签名合法的 access token（头链 ignoreExpiration 验签断言用）。"""
+    now = int(time.time()) - 7200
+    return pyjwt.encode(
+        {
+            "sub": sub,
+            "tenant_id": tenant_id,
+            "iat": now,
+            "exp": now + 3600,
+            "typ": "access",
+            "iss": ISSUER,
+        },
+        TEST_KEY,
+        algorithm="HS256",
+    )
+
+
+@pytest.mark.fn("M01.F05.I04")
+def test_refresh_retains_tenant_via_rt_claim(app_client: TestClient) -> None:
+    body = sso_login(app_client)
+    resp = app_client.post("/api/auth/refresh", json={"refreshToken": body["refreshToken"]})
+    assert resp.status_code == 200, resp.text
+    new = resp.json()
+    # 发 RT 即嵌已选租户：刷新后 RT claim 原样保留、access claim 同源
+    # （修前 issue_refresh 两参 claim 恒空 → 每次刷新静默冲回快照首租户）
+    assert decode(new["refreshToken"])["tenant_id"] == "t9"
+    assert decode(new["token"])["tenant_id"] == "t9"
+
+
+@pytest.mark.fn("M01.F05.I04")
+def test_refresh_prefers_authorization_header_claim(app_client: TestClient) -> None:
+    sso_login(app_client)  # 落 membership 快照=[t9]（断言在 helper 内）
+    jwt_issuer = app_client.app.state.jwt
+    # 手工造 RT：claim 带异租户 t9-other，头链命中时必须被弃用
+    rt = jwt_issuer.issue_refresh("saas-user-1", "saas-refresh-manual", "t9-other")
+    expired = expired_access_token("saas-user-1", "t9")
+    resp = app_client.post(
+        "/api/auth/refresh",
+        json={"refreshToken": rt},
+        headers={"Authorization": f"Bearer {expired}"},
+    )
+    assert resp.status_code == 200, resp.text
+    new = resp.json()
+    # 链 1 头链优先：access 已过期也信签名取 claim（ignoreExpiration），RT claim 让位
+    assert decode(new["token"])["tenant_id"] == "t9"
+    assert decode(new["refreshToken"])["tenant_id"] == "t9"
+
+
+@pytest.mark.fn("M01.F05.I04")
+def test_refresh_ghost_claim_falls_back_to_snapshot_first(app_client: TestClient) -> None:
+    sso_login(app_client)  # 落 membership 快照=[t9]（断言在 helper 内）
+    jwt_issuer = app_client.app.state.jwt
+    rt = jwt_issuer.issue_refresh("saas-user-1", "saas-refresh-manual", "ghost-tenant")
+    resp = app_client.post("/api/auth/refresh", json={"refreshToken": rt})
+    assert resp.status_code == 200, resp.text
+    new = resp.json()
+    # 链 3 membership 校验：claim ∉ 快照（快照=[t9]）→ 弃用落快照首租户
+    assert decode(new["token"])["tenant_id"] == "t9"
+    assert decode(new["refreshToken"])["tenant_id"] == "t9"
+
+
+@pytest.mark.fn("M01.F05.I04")
+def test_login_rt_embeds_selected_tenant(app_client: TestClient) -> None:
+    body = login(app_client)
+    # 登录发 RT 即嵌已选租户（TENANT-001 → tenant_key city-lab，2026-10-20 人裁同源）
+    assert decode(body["refreshToken"])["tenant_id"] == "city-lab"
+    assert decode(body["token"])["tenant_id"] == "city-lab"
 
 
 # === M01.F05.I02 SSO 跳转（跳板形，2026-08-29 收敛） ===

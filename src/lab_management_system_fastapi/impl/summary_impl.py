@@ -14,9 +14,10 @@
     镜像）；receiptCount=ALL 行数；reportCountByStatus 三桶 draft=receiving+
     task_assignment+data_entry、reviewing=review+approval、issued=issuance+archived；
     pendingTaskCount=task_assignment+data_entry+review。
-  * 核心指标（I03）：todayTestCount=created_at 或 test_start_date 以服务器本地今日
-    （date.today() 镜像 LocalDate.now()；created_at 存 UTC ISO——同机同行为，跨时区
-    漂移双侧一致不单侧修正）；qualifiedRateByMaterial 码表全量预载（镜像 findAll——
+  * 核心指标（I03）：todayTestCount=created_at 或 test_start_date 以「今日」为前缀
+    （比较基准与渲染同钟：created_at 存 UTC ISO 配 UTC 今日、test_start_date 业务
+    日历日配本机今日——2026-12-10 时区窗翻案，rails 同族；窗内红例在册）；
+    qualifiedRateByMaterial 码表全量预载（镜像 findAll——
     springboot 同款无 tenant 过滤，N+1 禁止回退）+ summaryName 关键词首命中
     （concrete=混凝土|水泥、rebar=钢筋|钢材|焊接|机械连接|连接、sand=砂|碎（卵）石|
     轻集料|颗粒级配）；pass 只计 result=="pass"；rate=Math.round 半上镜像
@@ -176,12 +177,18 @@ class SummaryApiImpl(BaseSummaryApi):
         issued = n("issuance", "archived")
         pending = n("task_assignment", "data_entry", "review")
 
-        # todayTestCount：created_at 或 test_start_date 以本地今日为前缀
-        today = datetime.date.today().isoformat()
+        # todayTestCount：created_at 或 test_start_date 以「今日」为前缀。
+        # 比较基准与渲染同钟（rails summary 翻案同族，1.B⑯ 批顺带核查 2026-12-10）：
+        # created_at 存 UTC ISO（now_iso）→ 配 UTC 今日；test_start_date 是用户录入的
+        # 业务日历日 → 配本机今日。修前两串都配本机 date.today()，+0800 机器
+        # 00:00-08:00 窗内 created_at 桶必漏计（窗内红例在册）。
+        today_utc = datetime.datetime.now(datetime.UTC).date().isoformat()
+        today_local = datetime.date.today().isoformat()
         today_test_count = sum(
             1
             for r in receipts
-            if (r.created_at or "").startswith(today) or (r.test_start_date or "").startswith(today)
+            if (r.created_at or "").startswith(today_utc)
+            or (r.test_start_date or "").startswith(today_local)
         )
 
         # 码表全量预载：springboot findAll 镜像（无 tenant 过滤，同款语义）

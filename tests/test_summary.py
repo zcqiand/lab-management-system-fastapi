@@ -341,6 +341,27 @@ def test_dashboard_today_and_material_rates(db_client: TestClient, bearer: str) 
     assert rates["sand"] == {"total": 1, "pass": 0, "rate": 0}
 
 
+@pytest.mark.fn("M05.F01.I03")
+def test_dashboard_today_counts_created_at_in_all_windows(
+    db_client: TestClient, bearer: str
+) -> None:
+    """created_at 桶窗口敏感例（1.B⑯ 批顺带核查实锤，rails summary 时区窗翻案同族）：
+    created_at 存 UTC ISO，「今日」比较基准必须与渲染同钟（UTC）——+0800 机器
+    00:00-08:00 窗内新单 created_at 日期（UTC 昨天）≠本机今日，取本机 date.today()
+    必漏计（rails SummaryApiTest 窗内 2F 同族实锤翻案；本例窗口内红、窗外绿，
+    与 rails 同款窗口敏感证词）。baseline-delta：新单零 testStartDate，只靠
+    created_at 入桶，全窗口须恒 +1。"""
+    headers = _auth(db_client, bearer)
+    _mk_report_name(db_client, headers, "RN-S2")
+    cid = str(_mk_contract(db_client, headers, "C6-E")["id"])
+    base = _stats(db_client, headers)
+    # 无 testStartDate + 独立 categoryCode → 只靠 created_at 入桶（helper 默认 RN-S1，
+    # 本例自建 RN-S2 避与其他例语义耦合）
+    _mk_receipt(db_client, headers, "REC-E1", cid, categoryCode="RN-S2")
+    after = _stats(db_client, headers)
+    assert after["todayTestCount"] - base["todayTestCount"] == 1
+
+
 # ----------------------------------------------------------------------
 # M05.F01.I04 任务漏斗
 # ----------------------------------------------------------------------

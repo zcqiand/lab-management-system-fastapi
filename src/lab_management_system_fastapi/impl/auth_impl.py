@@ -262,10 +262,12 @@ class AuthApiImpl(BaseAuthApi):
             raise InvalidCredentialsError(f"invalid refresh_token: {exc.message}") from exc
         if claims.get("typ") != "refresh":
             raise InvalidCredentialsError("invalid refresh_token: not a refresh token")
-        tenant_id = claims.get("tenant_id")
         saas_refresh = claims.get("saas_refresh_token")
         if not saas_refresh:
             raise InvalidCredentialsError("invalid refresh_token: missing saas_refresh_token claim")
+        # 租户保留链（1.B⑯②，nextjs 6517279 / rails c2e263b 镜像）：链 1 头链 access
+        # claim → 链 2 RT claim；membership 校验在快照落地后做（_refresh_current）
+        retained = self._retained_tenant(state.jwt, claims)
         # 走 saas /oauth/token grantType=refresh_token；saas 失败包 401（前端触发重登）
         try:
             token = state.saas_auth.token("refresh_token", None, str(saas_refresh), None)
@@ -282,7 +284,7 @@ class AuthApiImpl(BaseAuthApi):
         tenants = self._tenants_from(memberships, name_by_id)
         state.membership_cache.put(lab_user.id, tenants)
         return self._session(
-            state, lab_user, str(tenant_id) if tenant_id else None, tenants, token.refresh_token
+            state, lab_user, self._refresh_current(retained, tenants), tenants, token.refresh_token
         )
 
     # === M01.F05.I02 SSO 跳转（AuthService.ssoAuthorize 镜像，2026-08-29 跳板形收敛） ===
@@ -479,6 +481,34 @@ class AuthApiImpl(BaseAuthApi):
         t = name_by_id.get(saas_tenant_id)
         return t.tenant_key if t is not None and t.tenant_key else saas_tenant_id
 
+    @staticmethod
+    def _retained_tenant(jwt: JwtIssuer, rt_claims: dict[str, object]) -> str | None:
+        """refresh 租户保留链（1.B⑯②）：链 1 Authorization 头 access claim
+        （ignoreExpiration 验签——401 触发的刷新通常发生在 access 过期后，只信签名
+        不信时效；陈旧/异签/伪造静默跳过）→ 链 2 RT claim（发 RT 即嵌已选租户）。"""
+        header = get_context().request.headers.get("Authorization")
+        if header is not None and header.startswith("Bearer "):
+            try:
+                access_claims = jwt.verify(header[len("Bearer ") :].strip(), ignore_expiration=True)
+                tid = access_claims.get("tenant_id")
+                if tid:
+                    return str(tid)
+            except InvalidCredentialsError:
+                pass
+        tid = rt_claims.get("tenant_id")
+        return str(tid) if tid else None
+
+    @staticmethod
+    def _refresh_current(retained: str | None, tenants: list[MyTenant]) -> str | None:
+        """链 3 membership 校验：保留租户 ∈ 快照才生效，∉ 弃用落快照首租户；
+        空快照保留 claim 仍生效（空即空，禁 demo 兜底——终审 I2 家族裁定同源）。"""
+        tid = retained
+        if tid and tenants and all(t.tenant_id != tid for t in tenants):
+            tid = None
+        if not tid and tenants:
+            return tenants[0].tenant_id
+        return tid
+
     def _session(
         self,
         state: _AppState,
@@ -491,6 +521,7 @@ class AuthApiImpl(BaseAuthApi):
         refresh_token = state.jwt.issue_refresh(
             user.id,
             saas_refresh_token if saas_refresh_token else _DEV_PLACEHOLDER_REFRESH,
+            tenant_id,
         )
         use_tenants = tenants if tenants is not None else state.directory.tenants_of(user.username)
         return LoginResponse(
