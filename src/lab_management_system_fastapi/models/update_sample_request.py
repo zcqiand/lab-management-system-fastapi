@@ -29,7 +29,7 @@ except ImportError:
 
 class UpdateSampleRequest(BaseModel):
     """
-    UpdateSampleRequest
+    更新样品请求（仅传字段更新，未传字段保持不变）
     """ # noqa: E501
     receipt_id: Optional[StrictStr] = Field(default=None, alias="receiptId")
     sample_code: Optional[StrictStr] = Field(default=None, alias="sampleCode")
@@ -46,11 +46,9 @@ class UpdateSampleRequest(BaseModel):
     supply_unit: Optional[StrictStr] = Field(default=None, alias="supplyUnit")
     arrival_date: Optional[StrictStr] = Field(default=None, alias="arrivalDate")
     sampling_date: Optional[StrictStr] = Field(default=None, alias="samplingDate")
-    curing_condition: Optional[StrictStr] = Field(default=None, alias="curingCondition")
-    age: Optional[StrictStr] = None
     ext: Optional[Dict[str, StrictStr]] = None
     remark: Optional[StrictStr] = None
-    __properties: ClassVar[List[str]] = ["receiptId", "sampleCode", "sampleName", "model", "specification", "grade", "brand", "manufacturer", "structuralPart", "representQuantity", "sampleQuantity", "batchNumber", "supplyUnit", "arrivalDate", "samplingDate", "curingCondition", "age", "ext", "remark"]
+    __properties: ClassVar[List[str]] = ["receiptId", "sampleCode", "sampleName", "model", "specification", "grade", "brand", "manufacturer", "structuralPart", "representQuantity", "sampleQuantity", "batchNumber", "supplyUnit", "arrivalDate", "samplingDate", "ext", "remark"]
 
     model_config = {
         "populate_by_name": True,
@@ -116,8 +114,6 @@ class UpdateSampleRequest(BaseModel):
             "supplyUnit": obj.get("supplyUnit"),
             "arrivalDate": obj.get("arrivalDate"),
             "samplingDate": obj.get("samplingDate"),
-            "curingCondition": obj.get("curingCondition"),
-            "age": obj.get("age"),
             "ext": obj.get("ext"),
             "remark": obj.get("remark")
         })

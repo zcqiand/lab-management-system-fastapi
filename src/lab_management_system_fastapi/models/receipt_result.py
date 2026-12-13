@@ -28,7 +28,7 @@ except ImportError:
 
 class ReceiptResult(str, Enum):
     """
-    ReceiptResult
+    接样单检测结果
     """
 
     """

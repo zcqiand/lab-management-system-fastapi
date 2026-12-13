@@ -15,13 +15,15 @@
 - 三态 filter submitted 分支深测（锚定批4 _three_state 镜像谓词：带环节时须
   flow_status != 环节 且 history 有 submit-from-环节；不带环节=history 非空且
   lastSubmittedBy 非空；not_yet 带环节=flow_status==环节，无 history 条件）
-零种子依赖：数据全走 API create（FK 所需 parameter 先 POST /api/inspection/parameters）。
+零种子依赖：数据全走 API create（FK 父行 report-names / inspection-parameters 改 raw SQL
+INSERT——批② 摘面后建行端点已退役，DB-First）。
 """
 
 from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text as sa_text
 
 _OK = 200
 
@@ -61,12 +63,17 @@ def _switch(db_client: TestClient, token: str, tenant: str) -> str:
     return new
 
 
-def _mk_category(db_client: TestClient, headers: dict[str, str], code: str = "RN-B4") -> None:
-    """receipt.category_code FK → inspection_report_names：先建报告名称（零种子依赖）。"""
-    resp = db_client.post(
-        "/api/report-names", json={"code": code, "name": "批5 报告名称"}, headers=headers
-    )
-    assert resp.status_code == _OK, resp.text
+def _mk_category(db_client: TestClient, code: str = "RN-B4") -> None:
+    """receipt.category_code FK → inspection_report_names：raw INSERT 父行（批② 摘面后
+    POST /api/report-names 端点退役，FK 父行 DB-First raw SQL 直插）。"""
+    with db_client.app.state.engine.begin() as conn:
+        conn.execute(
+            sa_text(
+                "INSERT INTO inspection_report_names (code, name) "
+                "VALUES (:c, :n) ON CONFLICT (code) DO NOTHING"
+            ),
+            {"c": code, "n": code + " name"},
+        )
 
 
 def _mk_contract(
@@ -106,21 +113,6 @@ def _mk_receipt(
     return row
 
 
-def _mk_parameter(db_client: TestClient, headers: dict[str, str], code: str = "PAR-B5") -> None:
-    """test_records.parameter_code FK → inspection_parameters（RESTRICT）：先建参数。"""
-    resp = db_client.post(
-        "/api/inspection/parameters",
-        json={
-            "code": code,
-            "name": "批5 参数",
-            "rawName": "批5 参数",
-            "canonicalName": "批5 参数",
-        },
-        headers=headers,
-    )
-    assert resp.status_code == _OK, resp.text
-
-
 def _mk_sample(
     db_client: TestClient, headers: dict[str, str], code: str, receipt_id: str, **extra: object
 ) -> dict[str, object]:
@@ -133,6 +125,38 @@ def _mk_sample(
     assert resp.status_code == _OK, resp.text
     row: dict[str, object] = resp.json()
     return row
+
+
+def _mk_standard(db_client: TestClient, code: str) -> None:
+    """inspection_standards FK parent row (testrec_standard_fk SET NULL).
+
+    Entity retired with the M06/M04 surface removal (REQ-2026-044 batch2,
+    ADR-0061) but the DB table + constraint remain (DB-First): raw INSERT.
+    """
+    with db_client.app.state.engine.begin() as conn:
+        conn.execute(
+            sa_text(
+                "INSERT INTO inspection_standards (code, name) "
+                "VALUES (:c, :n) ON CONFLICT (code) DO NOTHING"
+            ),
+            {"c": code, "n": code + " name"},
+        )
+
+
+def _mk_parameter(db_client: TestClient) -> None:
+    """inspection_parameters FK parent row (testrec_param_fk RESTRICT).
+
+    Entity retired with the M06/M04 surface removal (REQ-2026-044 batch2,
+    ADR-0061) but the DB table + constraint remain (DB-First): raw INSERT.
+    """
+    with db_client.app.state.engine.begin() as conn:
+        conn.execute(
+            sa_text(
+                "INSERT INTO inspection_parameters (code, name) "
+                "VALUES (:c, :n) ON CONFLICT (code) DO NOTHING"
+            ),
+            {"c": "PAR-B5", "n": "PAR-B5 name"},
+        )
 
 
 def _mk_record(
@@ -199,7 +223,7 @@ def _get(db_client: TestClient, headers: dict[str, str], rid: str) -> dict[str, 
 def test_act_submit_chain_all_stages(db_client: TestClient, bearer: str) -> None:
     """SUBMIT 链全走：ok 形状 + history 六键 + lastSubmittedBy 演进。"""
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "C5-CH")["id"])
     rid = str(_mk_receipt(db_client, headers, "REC-CH", cid)["id"])
     fresh = _get(db_client, headers, rid)
@@ -228,7 +252,7 @@ def test_act_submit_chain_all_stages(db_client: TestClient, bearer: str) -> None
 def test_act_return_chain_and_withdraw_reject(db_client: TestClient, bearer: str) -> None:
     """RETURN 反向链 + WITHDRAW 仅 receiving。"""
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "C5-RT")["id"])
     rid = str(_mk_receipt(db_client, headers, "REC-RT", cid)["id"])
 
@@ -260,7 +284,7 @@ def test_act_return_chain_and_withdraw_reject(db_client: TestClient, bearer: str
 def test_act_stage_mismatch_and_notfound(db_client: TestClient, bearer: str) -> None:
     """stage 不符 / miss 的 err 文案逐字；err 项无 flowStatus 键；不写 history。"""
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "C5-MM")["id"])
     rid = str(_mk_receipt(db_client, headers, "REC-MM", cid)["id"])
 
@@ -284,7 +308,7 @@ def test_act_stage_mismatch_and_notfound(db_client: TestClient, bearer: str) -> 
 def test_act_batch_partial_failure(db_client: TestClient, bearer: str) -> None:
     """批量逐条 ok/err：单条失败不中断批，命中者照常推进。"""
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "C5-BT")["id"])
     r1 = str(_mk_receipt(db_client, headers, "REC-B1", cid)["id"])
     r2 = str(_mk_receipt(db_client, headers, "REC-B2", cid)["id"])
@@ -310,7 +334,7 @@ def test_act_batch_partial_failure(db_client: TestClient, bearer: str) -> None:
 def test_act_approve_stage_gate(db_client: TestClient, bearer: str) -> None:
     """approve act（M03.F06）：stage gate 逐字 + approval 上 submit 推进 issuance。"""
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "C5-AP")["id"])
     rid = str(_mk_receipt(db_client, headers, "REC-AP", cid)["id"])
 
@@ -341,7 +365,7 @@ def test_act_approve_stage_gate(db_client: TestClient, bearer: str) -> None:
 def test_act_issuance_stage_gate(db_client: TestClient, bearer: str) -> None:
     """issuance act（M03.F07）：stage gate 逐字 + issuance 上 submit 推进 archived（终态）。"""
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "C5-IS")["id"])
     rid = str(_mk_receipt(db_client, headers, "REC-IS", cid)["id"])
 
@@ -365,7 +389,7 @@ def test_act_issuance_stage_gate(db_client: TestClient, bearer: str) -> None:
 def test_act_operator_two_layer_400(db_client: TestClient, bearer: str) -> None:
     """operator 双层 400（先于 per-id 循环整批拒）：缺省→校验层；空串→impl 镜像 IAE。"""
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "C5-OP")["id"])
     rid = str(_mk_receipt(db_client, headers, "REC-OP", cid)["id"])
 
@@ -400,7 +424,7 @@ def test_act_operator_two_layer_400(db_client: TestClient, bearer: str) -> None:
 def test_act_archived_special(db_client: TestClient, bearer: str) -> None:
     """archived 特例：仅 SUBMIT 自转移 audit + reason 缺省；非 SUBMIT 拒。"""
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "C5-AR")["id"])
     rid = str(_mk_receipt(db_client, headers, "REC-AR", cid)["id"])
     _to_stage(db_client, headers, rid, "archived")
@@ -455,7 +479,7 @@ def test_act_archived_special(db_client: TestClient, bearer: str) -> None:
 def test_assign_task_advances_receiving(db_client: TestClient, bearer: str) -> None:
     """RECEIVING 上 assign：三字段落库 + 推进 task_assignment + history operator=assigneeName。"""
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "C5-AS")["id"])
     rid = str(_mk_receipt(db_client, headers, "REC-AS", cid)["id"])
 
@@ -495,7 +519,7 @@ def test_assign_task_advances_receiving(db_client: TestClient, bearer: str) -> N
 def test_assign_task_no_advance_off_receiving(db_client: TestClient, bearer: str) -> None:
     """非 RECEIVING 上 assign：只刷字段不推进，history/lastSubmittedBy 不动。"""
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "C5-AN")["id"])
     rid = str(_mk_receipt(db_client, headers, "REC-AN", cid)["id"])
     _to_stage(db_client, headers, rid, "data_entry")
@@ -522,7 +546,7 @@ def test_assign_task_no_advance_off_receiving(db_client: TestClient, bearer: str
 @pytest.mark.fn("M03.F09.I02")
 def test_history_endpoint(db_client: TestClient, bearer: str) -> None:
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "C5-HS")["id"])
     rid = str(_mk_receipt(db_client, headers, "REC-HS", cid)["id"])
 
@@ -567,12 +591,13 @@ def test_history_endpoint(db_client: TestClient, bearer: str) -> None:
 @pytest.mark.fn("M03.F03.I01")
 def test_records_crud(db_client: TestClient, bearer: str) -> None:
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "C5-TR")["id"])
     rid = str(_mk_receipt(db_client, headers, "REC-TR", cid)["id"])
     s1 = str(_mk_sample(db_client, headers, "S5-1", rid)["id"])
     s2 = str(_mk_sample(db_client, headers, "S5-2", rid)["id"])
-    _mk_parameter(db_client, headers)
+    _mk_parameter(db_client)
+    _mk_standard(db_client, "STD-2")
 
     # create：TR- 前缀 + NON_NULL 可选不落 JSON
     rec = _mk_record(db_client, headers, s1)
@@ -587,7 +612,6 @@ def test_records_crud(db_client: TestClient, bearer: str) -> None:
         headers,
         s1,
         standardCode="STD-2",
-        requirementCode="REQ-1",
         verdict="合格",
     )
     assert rec_full["standardCode"] == "STD-2"
@@ -648,11 +672,11 @@ def test_records_crud(db_client: TestClient, bearer: str) -> None:
 @pytest.mark.fn("M03.F03.I01")
 def test_records_tenant_isolation(db_client: TestClient, bearer: str) -> None:
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "C5-TI")["id"])
     rid = str(_mk_receipt(db_client, headers, "REC-TI", cid)["id"])
     sid = str(_mk_sample(db_client, headers, "S5-TI", rid)["id"])
-    _mk_parameter(db_client, headers)
+    _mk_parameter(db_client)
     rec = _mk_record(db_client, headers, sid)
 
     t2 = _switch(db_client, bearer, "TENANT-002")
@@ -677,7 +701,7 @@ def test_records_tenant_isolation(db_client: TestClient, bearer: str) -> None:
 def test_receipts_filter_submitted_deep(db_client: TestClient, bearer: str) -> None:
     """submitted/not_yet 谓词锚定批4 _three_state 镜像（含 WITHDRAW 后回环节的边界）。"""
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "C5-FS")["id"])
     _mk_receipt(db_client, headers, "REC-S1", cid)  # 停 receiving 不动
     s2 = str(_mk_receipt(db_client, headers, "REC-S2", cid)["id"])

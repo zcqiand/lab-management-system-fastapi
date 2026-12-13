@@ -30,7 +30,7 @@ except ImportError:
 
 class CreateContractRequest(BaseModel):
     """
-    CreateContractRequest
+    创建合同请求（字段语义同 Contract 实体）
     """ # noqa: E501
     contract_code: StrictStr = Field(alias="contractCode")
     client_unit: StrictStr = Field(alias="clientUnit")

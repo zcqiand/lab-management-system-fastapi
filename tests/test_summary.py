@@ -20,7 +20,8 @@
     pending_collect=receiving、received=task_assignment、testing=data_entry 且
     reportCode 空、reporting=data_entry 且 reportCode 非空（双侧无写路径→恒 0）、
     reviewing、issued（issuance 段）
-零种子依赖：数据全走 API create（FK 先建 report-names/contracts）。
+零种子依赖：数据全走 API create（FK 父行 report-names 改 raw SQL INSERT——批② 摘面后
+建行端点已退役，DB-First）。
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ import datetime
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text as sa_text
 
 _OK = 200
 
@@ -76,15 +78,17 @@ def _switch(db_client: TestClient, token: str, tenant: str) -> str:
     return new
 
 
-def _mk_report_name(
-    db_client: TestClient, headers: dict[str, str], code: str, summary_name: str | None = None
-) -> None:
-    """receipt.category_code FK → inspection_report_names；summaryName 供材料关键词匹配。"""
-    body: dict[str, object] = {"code": code, "name": f"{code} 名称"}
-    if summary_name is not None:
-        body["summaryName"] = summary_name
-    resp = db_client.post("/api/report-names", json=body, headers=headers)
-    assert resp.status_code == _OK, resp.text
+def _mk_report_name(db_client: TestClient, code: str, summary_name: str | None = None) -> None:
+    """report-name FK 父行 raw INSERT（批② 摘面后 POST /api/report-names 退役）；
+    summary_name 供 summary 材料关键词分桶。"""
+    with db_client.app.state.engine.begin() as conn:
+        conn.execute(
+            sa_text(
+                "INSERT INTO inspection_report_names (code, name, summary_name) "
+                "VALUES (:c, :n, :s) ON CONFLICT (code) DO NOTHING"
+            ),
+            {"c": code, "n": code + " name", "s": summary_name},
+        )
 
 
 def _mk_contract(
@@ -181,8 +185,8 @@ def _mk_sample(
 def test_summary_report_table(db_client: TestClient, bearer: str) -> None:
     """列结构/排序（date DESC + code ASC）/六键 null→""/类别与日期界过滤/tenant 隔离。"""
     headers = _auth(db_client, bearer)
-    _mk_report_name(db_client, headers, "RN-S1")
-    _mk_report_name(db_client, headers, "RN-S2")
+    _mk_report_name(db_client, "RN-S1")
+    _mk_report_name(db_client, "RN-S2")
     cid = str(_mk_contract(db_client, headers, "C6-A")["id"])
     _mk_receipt(db_client, headers, "REC-S1", cid, commissionDate="2026-09-30")
     _mk_receipt(db_client, headers, "REC-S2", cid, commissionDate="2026-09-28")
@@ -273,7 +277,7 @@ def test_dashboard_stats_baseline(db_client: TestClient, bearer: str) -> None:
         },
     }
 
-    _mk_report_name(db_client, headers, "RN-S1")
+    _mk_report_name(db_client, "RN-S1")
     c1 = str(_mk_contract(db_client, headers, "C6-B1")["id"])
     c2 = str(_mk_contract(db_client, headers, "C6-B2")["id"])
     r1 = str(_mk_receipt(db_client, headers, "REC-B1", c1)["id"])
@@ -311,7 +315,7 @@ def test_dashboard_today_and_material_rates(db_client: TestClient, bearer: str) 
     today = datetime.date.today().isoformat()
 
     # 基线前建「旧日期」单：testStartDate=2020-01-01（无 today 桶贡献）
-    _mk_report_name(db_client, headers, "RN-S1")
+    _mk_report_name(db_client, "RN-S1")
     cid = str(_mk_contract(db_client, headers, "C6-C")["id"])
     _mk_receipt(db_client, headers, "REC-C0", cid, testStartDate="2020-01-01")
     base = _stats(db_client, headers)
@@ -322,11 +326,11 @@ def test_dashboard_today_and_material_rates(db_client: TestClient, bearer: str) 
     assert after["todayTestCount"] - base["todayTestCount"] == 1
 
     # 材料关键词分桶：concrete=混凝土|水泥 首命中；rebar/sand 各一；未命中不入桶
-    _mk_report_name(db_client, headers, "RN-M1", "混凝土试块")
-    _mk_report_name(db_client, headers, "RN-M2", "普通水泥")
-    _mk_report_name(db_client, headers, "RN-M3", "钢筋连接")
-    _mk_report_name(db_client, headers, "RN-M4", "砂（碎、卵）石")
-    _mk_report_name(db_client, headers, "RN-M5", "玻璃幕墙")
+    _mk_report_name(db_client, "RN-M1", "混凝土试块")
+    _mk_report_name(db_client, "RN-M2", "普通水泥")
+    _mk_report_name(db_client, "RN-M3", "钢筋连接")
+    _mk_report_name(db_client, "RN-M4", "砂（碎、卵）石")
+    _mk_report_name(db_client, "RN-M5", "玻璃幕墙")
     _mk_receipt(db_client, headers, "REC-C2", cid, categoryCode="RN-M1")
     _mk_receipt(db_client, headers, "REC-C3", cid, categoryCode="RN-M2")
     _mk_receipt(db_client, headers, "REC-C4", cid, categoryCode="RN-M3")
@@ -352,7 +356,7 @@ def test_dashboard_today_counts_created_at_in_all_windows(
     与 rails 同款窗口敏感证词）。baseline-delta：新单零 testStartDate，只靠
     created_at 入桶，全窗口须恒 +1。"""
     headers = _auth(db_client, bearer)
-    _mk_report_name(db_client, headers, "RN-S2")
+    _mk_report_name(db_client, "RN-S2")
     cid = str(_mk_contract(db_client, headers, "C6-E")["id"])
     base = _stats(db_client, headers)
     # 无 testStartDate + 独立 categoryCode → 只靠 created_at 入桶（helper 默认 RN-S1，
@@ -372,7 +376,7 @@ def test_dashboard_funnel(db_client: TestClient, bearer: str) -> None:
     """funnelByStage 六段（snake_case 键）：testing/reporting 按 reportCode 有无分桶；
     同数据集交叉验证三桶与 pendingTaskCount。"""
     headers = _auth(db_client, bearer)
-    _mk_report_name(db_client, headers, "RN-S1")
+    _mk_report_name(db_client, "RN-S1")
     cid = str(_mk_contract(db_client, headers, "C6-D")["id"])
     _mk_receipt(db_client, headers, "REC-D1", cid)  # receiving（停留）
     r2 = str(_mk_receipt(db_client, headers, "REC-D2", cid)["id"])

@@ -8,9 +8,11 @@
   不传 service（不过滤）——镜像同款忽略（REQ-2026-006 澄清第 4 条）。
 - create：id = TR-<uuid4>；契约必填校验层 400 前置；无业务前置校验（sample/
   parameter FK 撞库 500 双侧一致不特判）。
-- update：applyUpdate 镜像——六字段（parameterCode/standardCode/requirementCode/
-  requirement/result/verdict）None 跳过 + updatedAt=now；sample_id 不在列
-  （业务键建后恒定，有意遗漏镜像）。
+- update：applyUpdate 镜像——六字段（parameterCode/standardCode/requirement/
+  result/verdict/ext）None 跳过 + updatedAt=now；sample_id 不在列
+  （业务键建后恒定，有意遗漏镜像）。requirementCode 已随 shared contract
+  退役（REQ-2026-044 批② ADR-0061，requirement 收纯文本，rails 镜像同款）；
+  ext 缺省 {}（ADR-0056 同裁定：契约响应必带 ext，create 未传落 {}）。
 - verdict：只改 verdict + updatedAt（springboot controller `body == null ? null :
   body.getVerdict()` 镜像——body 整体缺省时 verdict 置 null）。
 - delete：命中 → 204（组合根按 /api/test-records/ DELETE 前缀收口）。
@@ -52,7 +54,7 @@ def _record_dto(row: Any) -> TestRecord:
         sampleId=row.sample_id,
         parameterCode=row.parameter_code,
         standardCode=row.standard_code,
-        requirementCode=row.requirement_code,
+        ext=row.ext if isinstance(row.ext, dict) else {},
         requirement=row.requirement,
         result=row.result,
         verdict=row.verdict,
@@ -73,10 +75,10 @@ def _scoped_row(ctx: Any, tenant: str, id_: str) -> Any:
 _UPDATE_FIELDS = (
     "parameter_code",
     "standard_code",
-    "requirement_code",
     "requirement",
     "result",
     "verdict",
+    "ext",
 )
 
 
@@ -123,7 +125,7 @@ class TestRecordsApiImpl(BaseTestRecordsApi):
             sample_id=body.sample_id,
             parameter_code=body.parameter_code,
             standard_code=body.standard_code,
-            requirement_code=body.requirement_code,
+            ext=dict(body.ext) if body.ext else {},
             requirement=body.requirement,
             result=body.result,
             verdict=body.verdict,

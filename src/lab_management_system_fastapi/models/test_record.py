@@ -29,20 +29,20 @@ except ImportError:
 
 class TestRecord(BaseModel):
     """
-    TestRecord
+    检测记录（样品 × 检测参数一条实测记录，动态表单采集原值落 ext）
     """ # noqa: E501
-    id: StrictStr
-    tenant_id: StrictStr = Field(alias="tenantId")
-    sample_id: StrictStr = Field(alias="sampleId")
-    parameter_code: StrictStr = Field(alias="parameterCode")
-    standard_code: Optional[StrictStr] = Field(default=None, alias="standardCode")
-    requirement_code: Optional[StrictStr] = Field(default=None, alias="requirementCode")
-    requirement: StrictStr
-    result: StrictStr
-    verdict: Optional[StrictStr] = None
-    created_at: StrictStr = Field(alias="createdAt")
-    updated_at: StrictStr = Field(alias="updatedAt")
-    __properties: ClassVar[List[str]] = ["id", "tenantId", "sampleId", "parameterCode", "standardCode", "requirementCode", "requirement", "result", "verdict", "createdAt", "updatedAt"]
+    id: StrictStr = Field(description="记录 ID")
+    tenant_id: StrictStr = Field(description="租户 ID", alias="tenantId")
+    sample_id: StrictStr = Field(description="所属样品 ID（逻辑 FK → samples）", alias="sampleId")
+    parameter_code: StrictStr = Field(description="检测参数 code（逻辑引用 M06，不强制）", alias="parameterCode")
+    standard_code: Optional[StrictStr] = Field(default=None, description="检测依据标准 code（逻辑引用 M06，不强制）", alias="standardCode")
+    ext: Dict[str, Any] = Field(description="动态表单采集数据（key-value 原值 + 计算产物快照），缺省 {}。")
+    requirement: StrictStr = Field(description="技术要求快照（录入时点的要求文案，报告/列表直读）")
+    result: StrictStr = Field(description="实测结果快照")
+    verdict: Optional[StrictStr] = Field(default=None, description="判定结论快照（自动/人工判定产物）")
+    created_at: StrictStr = Field(description="创建时间", alias="createdAt")
+    updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
+    __properties: ClassVar[List[str]] = ["id", "tenantId", "sampleId", "parameterCode", "standardCode", "ext", "requirement", "result", "verdict", "createdAt", "updatedAt"]
 
     model_config = {
         "populate_by_name": True,
@@ -98,7 +98,7 @@ class TestRecord(BaseModel):
             "sampleId": obj.get("sampleId"),
             "parameterCode": obj.get("parameterCode"),
             "standardCode": obj.get("standardCode"),
-            "requirementCode": obj.get("requirementCode"),
+            "ext": obj.get("ext"),
             "requirement": obj.get("requirement"),
             "result": obj.get("result"),
             "verdict": obj.get("verdict"),

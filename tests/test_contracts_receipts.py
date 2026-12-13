@@ -15,7 +15,8 @@
 - updateExt：ext 整体替换（合并是前端职责，5.89 契约必填缺省→400）
 - delete：命中→204（组合根收口）/ miss→404
 
-零种子依赖：数据全走 API create（含 receipt 的 categoryCode——先 POST report-names）。
+零种子依赖：数据全走 API create（receipt 的 categoryCode FK 父行改 raw SQL INSERT——批②
+摘面后 POST report-names 端点已退役，DB-First）。
 flow 7 端点 + assign_task + history 留批5，本批不测。
 """
 
@@ -23,6 +24,7 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text as sa_text
 
 _OK = 200
 
@@ -93,12 +95,17 @@ def _mk_sample(
     return row
 
 
-def _mk_category(db_client: TestClient, headers: dict[str, str], code: str = "RN-B4") -> None:
-    """receipt.category_code FK → inspection_report_names：先建报告名称（零种子依赖）。"""
-    resp = db_client.post(
-        "/api/report-names", json={"code": code, "name": "批4 报告名称"}, headers=headers
-    )
-    assert resp.status_code == _OK, resp.text
+def _mk_category(db_client: TestClient, code: str = "RN-B4") -> None:
+    """receipt.category_code FK → inspection_report_names：raw INSERT 父行（批② 摘面后
+    POST /api/report-names 端点退役，FK 父行 DB-First raw SQL 直插）。"""
+    with db_client.app.state.engine.begin() as conn:
+        conn.execute(
+            sa_text(
+                "INSERT INTO inspection_report_names (code, name) "
+                "VALUES (:c, :n) ON CONFLICT (code) DO NOTHING"
+            ),
+            {"c": code, "n": code + " name"},
+        )
 
 
 # ----------------------------------------------------------------------
@@ -208,7 +215,7 @@ def test_contracts_tenant_isolation(db_client: TestClient, bearer: str) -> None:
 @pytest.mark.fn("M03.F01.I01")
 def test_receipts_crud_roundtrip(db_client: TestClient, bearer: str) -> None:
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     contract = _mk_contract(db_client, headers, "CTX-1")
     cid = str(contract["id"])
 
@@ -289,7 +296,7 @@ def test_receipts_crud_roundtrip(db_client: TestClient, bearer: str) -> None:
 def test_receipts_three_state_filter(db_client: TestClient, bearer: str) -> None:
     """filter 三态（5.57）：批4 无流转数据，实锚 not_yet 分支形状 + submitted 恒空。"""
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "CTX-F")["id"])
     _mk_receipt(db_client, headers, "REC-F1", cid)
     _mk_receipt(db_client, headers, "REC-F2", cid)
@@ -319,7 +326,7 @@ def test_receipts_three_state_filter(db_client: TestClient, bearer: str) -> None
 @pytest.mark.fn("M03.F01.I02")
 def test_samples_crud_and_ext(db_client: TestClient, bearer: str) -> None:
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "CTX-S")["id"])
     rid = str(_mk_receipt(db_client, headers, "REC-S", cid)["id"])
 
@@ -399,7 +406,7 @@ def test_samples_crud_and_ext(db_client: TestClient, bearer: str) -> None:
 def test_receipt_detail_view(db_client: TestClient, bearer: str) -> None:
     """详情 = GET receipt 全字段 + GET samples?receiptId= 清单（检测数据归批5）。"""
     headers = _auth(db_client, bearer)
-    _mk_category(db_client, headers)
+    _mk_category(db_client)
     contract = _mk_contract(
         db_client,
         headers,

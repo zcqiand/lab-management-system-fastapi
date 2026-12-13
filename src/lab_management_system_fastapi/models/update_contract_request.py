@@ -30,7 +30,7 @@ except ImportError:
 
 class UpdateContractRequest(BaseModel):
     """
-    UpdateContractRequest
+    更新合同请求（仅传字段更新，未传字段保持不变）
     """ # noqa: E501
     contract_code: Optional[StrictStr] = Field(default=None, alias="contractCode")
     client_unit: Optional[StrictStr] = Field(default=None, alias="clientUnit")

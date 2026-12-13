@@ -30,29 +30,29 @@ except ImportError:
 
 class Contract(BaseModel):
     """
-    Contract
+    检测委托合同（M02 委托登记主实体）
     """ # noqa: E501
-    id: StrictStr
-    tenant_id: StrictStr = Field(alias="tenantId")
-    contract_code: StrictStr = Field(alias="contractCode")
-    client_unit: StrictStr = Field(alias="clientUnit")
-    project_name: StrictStr = Field(alias="projectName")
-    project_location: Optional[StrictStr] = Field(default=None, alias="projectLocation")
-    construction_unit: StrictStr = Field(alias="constructionUnit")
-    inspection_specialty_code: Optional[StrictStr] = Field(default=None, alias="inspectionSpecialtyCode")
-    building_unit: Optional[StrictStr] = Field(default=None, alias="buildingUnit")
-    supervisor_unit: Optional[StrictStr] = Field(default=None, alias="supervisorUnit")
-    inspection_person: Optional[StrictStr] = Field(default=None, alias="inspectionPerson")
-    inspection_phone: Optional[StrictStr] = Field(default=None, alias="inspectionPhone")
-    witness_unit: StrictStr = Field(alias="witnessUnit")
-    witness: StrictStr
-    witness_phone: Optional[StrictStr] = Field(default=None, alias="witnessPhone")
-    contact_person: Optional[StrictStr] = Field(default=None, alias="contactPerson")
-    contact_phone: Optional[StrictStr] = Field(default=None, alias="contactPhone")
-    entrusted_date: Optional[StrictStr] = Field(default=None, alias="entrustedDate")
-    status: ContractStatus
-    created_at: StrictStr = Field(alias="createdAt")
-    updated_at: StrictStr = Field(alias="updatedAt")
+    id: StrictStr = Field(description="合同 ID")
+    tenant_id: StrictStr = Field(description="租户 ID", alias="tenantId")
+    contract_code: StrictStr = Field(description="合同编号", alias="contractCode")
+    client_unit: StrictStr = Field(description="委托单位", alias="clientUnit")
+    project_name: StrictStr = Field(description="工程名称", alias="projectName")
+    project_location: Optional[StrictStr] = Field(default=None, description="工程地点", alias="projectLocation")
+    construction_unit: StrictStr = Field(description="施工单位", alias="constructionUnit")
+    inspection_specialty_code: Optional[StrictStr] = Field(default=None, description="检测专项 code（逻辑引用 M06 检测专项，不强制）", alias="inspectionSpecialtyCode")
+    building_unit: Optional[StrictStr] = Field(default=None, description="建设单位", alias="buildingUnit")
+    supervisor_unit: Optional[StrictStr] = Field(default=None, description="监理单位", alias="supervisorUnit")
+    inspection_person: Optional[StrictStr] = Field(default=None, description="送样人员", alias="inspectionPerson")
+    inspection_phone: Optional[StrictStr] = Field(default=None, description="送样人员电话", alias="inspectionPhone")
+    witness_unit: StrictStr = Field(description="见证单位", alias="witnessUnit")
+    witness: StrictStr = Field(description="见证人")
+    witness_phone: Optional[StrictStr] = Field(default=None, description="见证人电话", alias="witnessPhone")
+    contact_person: Optional[StrictStr] = Field(default=None, description="联系人", alias="contactPerson")
+    contact_phone: Optional[StrictStr] = Field(default=None, description="联系电话", alias="contactPhone")
+    entrusted_date: Optional[StrictStr] = Field(default=None, description="签订日期", alias="entrustedDate")
+    status: ContractStatus = Field(description="合同状态")
+    created_at: StrictStr = Field(description="创建时间", alias="createdAt")
+    updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
     __properties: ClassVar[List[str]] = ["id", "tenantId", "contractCode", "clientUnit", "projectName", "projectLocation", "constructionUnit", "inspectionSpecialtyCode", "buildingUnit", "supervisorUnit", "inspectionPerson", "inspectionPhone", "witnessUnit", "witness", "witnessPhone", "contactPerson", "contactPhone", "entrustedDate", "status", "createdAt", "updatedAt"]
 
     model_config = {

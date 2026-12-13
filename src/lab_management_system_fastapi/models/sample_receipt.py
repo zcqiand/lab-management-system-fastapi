@@ -25,6 +25,7 @@ from typing import Any, ClassVar, Dict, List, Optional
 from lab_management_system_fastapi.models.flow_history_entry import FlowHistoryEntry
 from lab_management_system_fastapi.models.flow_status import FlowStatus
 from lab_management_system_fastapi.models.receipt_result import ReceiptResult
+from lab_management_system_fastapi.models.retest_mode import RetestMode
 try:
     from typing import Self
 except ImportError:
@@ -32,54 +33,55 @@ except ImportError:
 
 class SampleReceipt(BaseModel):
     """
-    SampleReceipt
+    接样单（M03 流程主实体，试验流程 8 阶段状态机 + 报告字段并入）
     """ # noqa: E501
-    id: StrictStr
-    tenant_id: StrictStr = Field(alias="tenantId")
-    contract_id: StrictStr = Field(alias="contractId")
-    commission_code: StrictStr = Field(alias="commissionCode")
-    commission_date: StrictStr = Field(alias="commissionDate")
-    commission_register_code: Optional[StrictStr] = Field(default=None, alias="commissionRegisterCode")
-    commission_register_date: Optional[StrictStr] = Field(default=None, alias="commissionRegisterDate")
-    category_code: StrictStr = Field(alias="categoryCode")
-    project_name: Optional[StrictStr] = Field(default=None, alias="projectName")
-    client_unit: Optional[StrictStr] = Field(default=None, alias="clientUnit")
-    building_unit: Optional[StrictStr] = Field(default=None, alias="buildingUnit")
-    supervisor_unit: Optional[StrictStr] = Field(default=None, alias="supervisorUnit")
-    construction_unit: Optional[StrictStr] = Field(default=None, alias="constructionUnit")
-    witness_unit: Optional[StrictStr] = Field(default=None, alias="witnessUnit")
-    sampling_location: Optional[StrictStr] = Field(default=None, alias="samplingLocation")
-    witness: Optional[StrictStr] = None
-    witness_phone: Optional[StrictStr] = Field(default=None, alias="witnessPhone")
-    inspector: Optional[StrictStr] = None
-    inspector_phone: Optional[StrictStr] = Field(default=None, alias="inspectorPhone")
-    received_by: StrictStr = Field(alias="receivedBy")
-    sample_source: StrictStr = Field(alias="sampleSource")
-    test_category: StrictStr = Field(alias="testCategory")
-    test_environment: Optional[StrictStr] = Field(default=None, alias="testEnvironment")
-    main_equipment: Optional[StrictStr] = Field(default=None, alias="mainEquipment")
-    test_operator: Optional[StrictStr] = Field(default=None, alias="testOperator")
-    test_start_date: Optional[StrictStr] = Field(default=None, alias="testStartDate")
-    test_end_date: Optional[StrictStr] = Field(default=None, alias="testEndDate")
-    original_record_no: Optional[StrictStr] = Field(default=None, alias="originalRecordNo")
-    remark: Optional[StrictStr] = None
-    judgment_basis: Optional[List[StrictStr]] = Field(default=None, alias="judgmentBasis")
-    testing_basis: Optional[List[StrictStr]] = Field(default=None, alias="testingBasis")
-    test_parameters: Optional[List[StrictStr]] = Field(default=None, alias="testParameters")
-    flow_status: FlowStatus = Field(alias="flowStatus")
-    flow_history: List[FlowHistoryEntry] = Field(alias="flowHistory")
-    last_submitted_by: Optional[StrictStr] = Field(default=None, alias="lastSubmittedBy")
-    assignee_id: Optional[StrictStr] = Field(default=None, alias="assigneeId")
-    assignee_name: Optional[StrictStr] = Field(default=None, alias="assigneeName")
-    planned_test_date: Optional[StrictStr] = Field(default=None, alias="plannedTestDate")
-    report_code: Optional[StrictStr] = Field(default=None, alias="reportCode")
-    report_date: Optional[StrictStr] = Field(default=None, alias="reportDate")
-    conclusion: Optional[StrictStr] = None
-    result: Optional[ReceiptResult] = None
-    issued_at: Optional[StrictStr] = Field(default=None, alias="issuedAt")
-    created_at: StrictStr = Field(alias="createdAt")
-    updated_at: StrictStr = Field(alias="updatedAt")
-    __properties: ClassVar[List[str]] = ["id", "tenantId", "contractId", "commissionCode", "commissionDate", "commissionRegisterCode", "commissionRegisterDate", "categoryCode", "projectName", "clientUnit", "buildingUnit", "supervisorUnit", "constructionUnit", "witnessUnit", "samplingLocation", "witness", "witnessPhone", "inspector", "inspectorPhone", "receivedBy", "sampleSource", "testCategory", "testEnvironment", "mainEquipment", "testOperator", "testStartDate", "testEndDate", "originalRecordNo", "remark", "judgmentBasis", "testingBasis", "testParameters", "flowStatus", "flowHistory", "lastSubmittedBy", "assigneeId", "assigneeName", "plannedTestDate", "reportCode", "reportDate", "conclusion", "result", "issuedAt", "createdAt", "updatedAt"]
+    id: StrictStr = Field(description="接样单 ID")
+    tenant_id: StrictStr = Field(description="租户 ID", alias="tenantId")
+    contract_id: StrictStr = Field(description="所属合同 ID（逻辑 FK → contracts）", alias="contractId")
+    commission_code: StrictStr = Field(description="委托编号", alias="commissionCode")
+    commission_date: StrictStr = Field(description="委托日期", alias="commissionDate")
+    commission_register_code: Optional[StrictStr] = Field(default=None, description="委托登记编号", alias="commissionRegisterCode")
+    commission_register_date: Optional[StrictStr] = Field(default=None, description="委托登记日期", alias="commissionRegisterDate")
+    category_code: StrictStr = Field(description="检测类别 code（逻辑引用 M06 报告名称，不强制）", alias="categoryCode")
+    project_name: Optional[StrictStr] = Field(default=None, description="工程名称", alias="projectName")
+    client_unit: Optional[StrictStr] = Field(default=None, description="委托单位", alias="clientUnit")
+    building_unit: Optional[StrictStr] = Field(default=None, description="建设单位", alias="buildingUnit")
+    supervisor_unit: Optional[StrictStr] = Field(default=None, description="监理单位", alias="supervisorUnit")
+    construction_unit: Optional[StrictStr] = Field(default=None, description="施工单位", alias="constructionUnit")
+    witness_unit: Optional[StrictStr] = Field(default=None, description="见证单位", alias="witnessUnit")
+    sampling_location: Optional[StrictStr] = Field(default=None, description="取样地点", alias="samplingLocation")
+    witness: Optional[StrictStr] = Field(default=None, description="见证人")
+    witness_phone: Optional[StrictStr] = Field(default=None, description="见证人电话", alias="witnessPhone")
+    inspector: Optional[StrictStr] = Field(default=None, description="取样人")
+    inspector_phone: Optional[StrictStr] = Field(default=None, description="取样人电话", alias="inspectorPhone")
+    received_by: StrictStr = Field(description="接样人", alias="receivedBy")
+    sample_source: StrictStr = Field(description="样品来源", alias="sampleSource")
+    test_category: StrictStr = Field(description="检测类别（业务分类文案）", alias="testCategory")
+    test_environment: Optional[StrictStr] = Field(default=None, description="检测环境", alias="testEnvironment")
+    main_equipment: Optional[StrictStr] = Field(default=None, description="主要设备", alias="mainEquipment")
+    test_operator: Optional[StrictStr] = Field(default=None, description="检测人员", alias="testOperator")
+    test_start_date: Optional[StrictStr] = Field(default=None, description="检测开始日期", alias="testStartDate")
+    test_end_date: Optional[StrictStr] = Field(default=None, description="检测结束日期", alias="testEndDate")
+    original_record_no: Optional[StrictStr] = Field(default=None, description="原始记录编号", alias="originalRecordNo")
+    retest_mode: Optional[RetestMode] = Field(default=None, description="复验方式", alias="retestMode")
+    remark: Optional[StrictStr] = Field(default=None, description="备注")
+    judgment_basis: Optional[List[StrictStr]] = Field(default=None, description="判定依据标准 code 数组", alias="judgmentBasis")
+    testing_basis: Optional[List[StrictStr]] = Field(default=None, description="检测依据标准 code 数组", alias="testingBasis")
+    test_parameters: Optional[List[StrictStr]] = Field(default=None, description="检测参数 code 数组", alias="testParameters")
+    flow_status: FlowStatus = Field(description="试验流程状态（8 阶段状态机）", alias="flowStatus")
+    flow_history: List[FlowHistoryEntry] = Field(description="流程历史（动作流水，append-only）", alias="flowHistory")
+    last_submitted_by: Optional[StrictStr] = Field(default=None, description="最近一次提交人", alias="lastSubmittedBy")
+    assignee_id: Optional[StrictStr] = Field(default=None, description="检测任务负责人 ID", alias="assigneeId")
+    assignee_name: Optional[StrictStr] = Field(default=None, description="检测任务负责人姓名", alias="assigneeName")
+    planned_test_date: Optional[StrictStr] = Field(default=None, description="计划检测日期", alias="plannedTestDate")
+    report_code: Optional[StrictStr] = Field(default=None, description="报告编号", alias="reportCode")
+    report_date: Optional[StrictStr] = Field(default=None, description="报告日期", alias="reportDate")
+    conclusion: Optional[StrictStr] = Field(default=None, description="报告结论")
+    result: Optional[ReceiptResult] = Field(default=None, description="检测结果（通过/不通过/未评定）")
+    issued_at: Optional[StrictStr] = Field(default=None, description="报告签发时间", alias="issuedAt")
+    created_at: StrictStr = Field(description="创建时间", alias="createdAt")
+    updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
+    __properties: ClassVar[List[str]] = ["id", "tenantId", "contractId", "commissionCode", "commissionDate", "commissionRegisterCode", "commissionRegisterDate", "categoryCode", "projectName", "clientUnit", "buildingUnit", "supervisorUnit", "constructionUnit", "witnessUnit", "samplingLocation", "witness", "witnessPhone", "inspector", "inspectorPhone", "receivedBy", "sampleSource", "testCategory", "testEnvironment", "mainEquipment", "testOperator", "testStartDate", "testEndDate", "originalRecordNo", "retestMode", "remark", "judgmentBasis", "testingBasis", "testParameters", "flowStatus", "flowHistory", "lastSubmittedBy", "assigneeId", "assigneeName", "plannedTestDate", "reportCode", "reportDate", "conclusion", "result", "issuedAt", "createdAt", "updatedAt"]
 
     model_config = {
         "populate_by_name": True,
@@ -165,6 +167,7 @@ class SampleReceipt(BaseModel):
             "testStartDate": obj.get("testStartDate"),
             "testEndDate": obj.get("testEndDate"),
             "originalRecordNo": obj.get("originalRecordNo"),
+            "retestMode": obj.get("retestMode"),
             "remark": obj.get("remark"),
             "judgmentBasis": obj.get("judgmentBasis"),
             "testingBasis": obj.get("testingBasis"),

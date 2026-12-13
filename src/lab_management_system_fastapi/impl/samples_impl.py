@@ -52,8 +52,6 @@ def _sample_dto(row: Any) -> Sample:
         supplyUnit=row.supply_unit,
         arrivalDate=row.arrival_date,
         samplingDate=row.sampling_date,
-        curingCondition=row.curing_condition,
-        age=row.age,
         ext=row.ext if isinstance(row.ext, dict) else {},
         remark=row.remark,
         createdAt=row.created_at,
@@ -84,8 +82,6 @@ _UPDATE_FIELDS = (
     "supply_unit",
     "arrival_date",
     "sampling_date",
-    "curing_condition",
-    "age",
     "remark",
 )
 
@@ -153,8 +149,6 @@ class SamplesApiImpl(BaseSamplesApi):
             supply_unit=body.supply_unit,
             arrival_date=body.arrival_date,
             sampling_date=body.sampling_date,
-            curing_condition=body.curing_condition,
-            age=body.age,
             ext=dict(body.ext) if body.ext else {},
             remark=body.remark,
             created_at=now,
