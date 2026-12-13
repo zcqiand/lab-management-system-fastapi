@@ -30,17 +30,13 @@ except ImportError:
 
 class UpdateInspectionParameterRequest(BaseModel):
     """
-    UpdateInspectionParameterRequest
+    更新检测参数请求（仅传字段更新；code 主键不可改）
     """ # noqa: E501
     name: Optional[StrictStr] = None
-    raw_name: Optional[StrictStr] = Field(default=None, alias="rawName")
-    canonical_name: Optional[StrictStr] = Field(default=None, alias="canonicalName")
-    method_text: Optional[StrictStr] = Field(default=None, alias="methodText")
-    aliases: Optional[List[StrictStr]] = None
     unit: Optional[StrictStr] = None
     source_type: Optional[InspectionParameterSourceType] = Field(default=None, alias="sourceType")
     sort_order: Optional[StrictInt] = Field(default=None, alias="sortOrder")
-    __properties: ClassVar[List[str]] = ["name", "rawName", "canonicalName", "methodText", "aliases", "unit", "sourceType", "sortOrder"]
+    __properties: ClassVar[List[str]] = ["name", "unit", "sourceType", "sortOrder"]
 
     model_config = {
         "populate_by_name": True,
@@ -92,10 +88,6 @@ class UpdateInspectionParameterRequest(BaseModel):
 
         _obj = cls.model_validate({
             "name": obj.get("name"),
-            "rawName": obj.get("rawName"),
-            "canonicalName": obj.get("canonicalName"),
-            "methodText": obj.get("methodText"),
-            "aliases": obj.get("aliases"),
             "unit": obj.get("unit"),
             "sourceType": obj.get("sourceType"),
             "sortOrder": obj.get("sortOrder")

@@ -30,12 +30,12 @@ except ImportError:
 
 class ObjectStandardLink(BaseModel):
     """
-    ObjectStandardLink
+    项目↔标准关联行（role 区分检测/判定依据）
     """ # noqa: E501
-    inspection_object_code: StrictStr = Field(alias="inspectionObjectCode")
-    inspection_standard_code: StrictStr = Field(alias="inspectionStandardCode")
-    role: InspectionStandardRole
-    remark: Optional[StrictStr] = None
+    inspection_object_code: StrictStr = Field(description="检测项目 code", alias="inspectionObjectCode")
+    inspection_standard_code: StrictStr = Field(description="检测标准 code", alias="inspectionStandardCode")
+    role: InspectionStandardRole = Field(description="标准角色")
+    remark: Optional[StrictStr] = Field(default=None, description="备注")
     __properties: ClassVar[List[str]] = ["inspectionObjectCode", "inspectionStandardCode", "role", "remark"]
 
     model_config = {

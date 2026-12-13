@@ -28,7 +28,7 @@ except ImportError:
 
 class InspectionStandardRole(str, Enum):
     """
-    InspectionStandardRole
+    检测标准角色（检测依据 / 判定依据）
     """
 
     """

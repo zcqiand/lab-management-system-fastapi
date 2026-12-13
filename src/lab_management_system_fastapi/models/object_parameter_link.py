@@ -30,13 +30,13 @@ except ImportError:
 
 class ObjectParameterLink(BaseModel):
     """
-    ObjectParameterLink
+    项目↔参数关联行（携带资质等级与出处页码）
     """ # noqa: E501
-    inspection_object_code: StrictStr = Field(alias="inspectionObjectCode")
-    inspection_parameter_code: StrictStr = Field(alias="inspectionParameterCode")
-    qualification_level: QualificationLevel = Field(alias="qualificationLevel")
-    source_page: Optional[StrictInt] = Field(default=None, alias="sourcePage")
-    remark: Optional[StrictStr] = None
+    inspection_object_code: StrictStr = Field(description="检测项目 code", alias="inspectionObjectCode")
+    inspection_parameter_code: StrictStr = Field(description="检测参数 code", alias="inspectionParameterCode")
+    qualification_level: QualificationLevel = Field(description="资质能力等级", alias="qualificationLevel")
+    source_page: Optional[StrictInt] = Field(default=None, description="标准原文出处页码", alias="sourcePage")
+    remark: Optional[StrictStr] = Field(default=None, description="备注")
     __properties: ClassVar[List[str]] = ["inspectionObjectCode", "inspectionParameterCode", "qualificationLevel", "sourcePage", "remark"]
 
     model_config = {

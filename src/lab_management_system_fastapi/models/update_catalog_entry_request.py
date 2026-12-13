@@ -29,7 +29,7 @@ except ImportError:
 
 class UpdateCatalogEntryRequest(BaseModel):
     """
-    UpdateCatalogEntryRequest
+    四码表通用更新请求（仅传字段更新；code 主键不可改）
     """ # noqa: E501
     inspection_object_code: Optional[StrictStr] = Field(default=None, alias="inspectionObjectCode")
     name: Optional[StrictStr] = None

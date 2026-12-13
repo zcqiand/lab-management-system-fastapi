@@ -29,7 +29,7 @@ except ImportError:
 
 class CreateInspectionSpecialtyRequest(BaseModel):
     """
-    CreateInspectionSpecialtyRequest
+    创建检测专项请求（字段语义同 InspectionSpecialty 实体）
     """ # noqa: E501
     code: StrictStr
     official_no: StrictStr = Field(alias="officialNo")

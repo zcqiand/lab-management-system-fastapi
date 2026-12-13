@@ -22,7 +22,6 @@ import json
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
-from lab_management_system_fastapi.models.ext_field_def import ExtFieldDef
 try:
     from typing import Self
 except ImportError:
@@ -30,17 +29,16 @@ except ImportError:
 
 class CreateInspectionReportNameRequest(BaseModel):
     """
-    CreateInspectionReportNameRequest
+    创建报告名称请求（字段语义同 InspectionReportName 实体）
     """ # noqa: E501
     code: StrictStr
     name: StrictStr
     full_name: Optional[StrictStr] = Field(default=None, alias="fullName")
     template_path: Optional[StrictStr] = Field(default=None, alias="templatePath")
     summary_name: Optional[StrictStr] = Field(default=None, alias="summaryName")
-    ext_fields: Optional[List[ExtFieldDef]] = Field(default=None, alias="extFields")
     description: Optional[StrictStr] = None
     sort_order: Optional[StrictInt] = Field(default=None, alias="sortOrder")
-    __properties: ClassVar[List[str]] = ["code", "name", "fullName", "templatePath", "summaryName", "extFields", "description", "sortOrder"]
+    __properties: ClassVar[List[str]] = ["code", "name", "fullName", "templatePath", "summaryName", "description", "sortOrder"]
 
     model_config = {
         "populate_by_name": True,
@@ -79,13 +77,6 @@ class CreateInspectionReportNameRequest(BaseModel):
             },
             exclude_none=True,
         )
-        # override the default output from pydantic by calling `to_dict()` of each item in ext_fields (list)
-        _items = []
-        if self.ext_fields:
-            for _item in self.ext_fields:
-                if _item:
-                    _items.append(_item.to_dict())
-            _dict['extFields'] = _items
         return _dict
 
     @classmethod
@@ -103,7 +94,6 @@ class CreateInspectionReportNameRequest(BaseModel):
             "fullName": obj.get("fullName"),
             "templatePath": obj.get("templatePath"),
             "summaryName": obj.get("summaryName"),
-            "extFields": [ExtFieldDef.from_dict(_item) for _item in obj.get("extFields")] if obj.get("extFields") is not None else None,
             "description": obj.get("description"),
             "sortOrder": obj.get("sortOrder")
         })

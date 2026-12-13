@@ -28,7 +28,7 @@ except ImportError:
 
 class RequirementComparison(str, Enum):
     """
-    RequirementComparison
+    判定比较符
     """
 
     """

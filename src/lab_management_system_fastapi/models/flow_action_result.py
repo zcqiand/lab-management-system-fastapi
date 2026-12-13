@@ -30,12 +30,12 @@ except ImportError:
 
 class FlowActionResult(BaseModel):
     """
-    FlowActionResult
+    流程批量动作逐单结果
     """ # noqa: E501
-    id: StrictStr
-    ok: StrictBool
-    message: Optional[StrictStr] = None
-    flow_status: Optional[FlowStatus] = Field(default=None, alias="flowStatus")
+    id: StrictStr = Field(description="接样单 ID")
+    ok: StrictBool = Field(description="本单动作是否成功")
+    message: Optional[StrictStr] = Field(default=None, description="失败原因（ok=false 时给出）")
+    flow_status: Optional[FlowStatus] = Field(default=None, description="动作后的流程状态", alias="flowStatus")
     __properties: ClassVar[List[str]] = ["id", "ok", "message", "flowStatus"]
 
     model_config = {

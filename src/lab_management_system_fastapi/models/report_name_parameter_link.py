@@ -29,11 +29,11 @@ except ImportError:
 
 class ReportNameParameterLink(BaseModel):
     """
-    ReportNameParameterLink
+    报告名称↔参数关联行
     """ # noqa: E501
-    report_name_code: StrictStr = Field(alias="reportNameCode")
-    inspection_parameter_code: StrictStr = Field(alias="inspectionParameterCode")
-    remark: Optional[StrictStr] = None
+    report_name_code: StrictStr = Field(description="报告名称 code", alias="reportNameCode")
+    inspection_parameter_code: StrictStr = Field(description="检测参数 code", alias="inspectionParameterCode")
+    remark: Optional[StrictStr] = Field(default=None, description="备注")
     __properties: ClassVar[List[str]] = ["reportNameCode", "inspectionParameterCode", "remark"]
 
     model_config = {

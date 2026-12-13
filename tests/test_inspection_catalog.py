@@ -1,17 +1,19 @@
 """批3 基础数据 red-first（M04.F06-F09.I01）：码表 4 实体同构 CRUD（16 端点）。
 
 镜像 lab-springboot CatalogService + InspectionCatalogMapper + 各 Repository：
-- tenant 收口（findByTenantIdAndCode miss→404；复用批2 current_tenant_or_default）
+- 全局共享（2026-11-09 shared 六裁定 + shared 4d42191 tenantId 摘键，镜像 springboot
+  「list/create/update/delete 均不带 tenant」）：DTO 不携带 tenantId 键；
+  list 全量、update/delete 按 code 定位 miss→404
 - list filter JPQL 镜像：objectCode null/""→不过滤（n() + `'' OR 等值`）；keyword
   null/""→不过滤、非空 lower contains code/name；ORDER BY sort_order, code；
   Page 包裹（page??1 / pageSize??size / total=size，items 恒全量不分页）
-- create = JPA save() merge：撞 (tenant, code) 全字段覆盖**含 createdAt 刷新**
+- create = JPA save() merge：撞 code 全字段覆盖**含 createdAt 刷新**
   （批2 字典面实体 create 同款先例；junction 的 upsert_junction 才保留 created_at）
 - update 部分更新（None 跳过）+ updatedAt=now，无空载荷 400 特判（镜像 applyUpdate 原样）
 - delete miss→404 / 命中→204（组合根收口）
 
-PG PK=code 单键（springboot CatalogEntryKey 复合键在 PG 侧不可表达——REQ-2026-003
-同款 schema 事实）：跨租户同 code 不可并存，测试用异 code 验隔离。
+PG PK=code 单键：同 code 全局唯一（springboot CatalogEntryKey 复合键在 PG 侧
+不可表达——REQ-2026-003 同款 schema 事实）。
 零种子依赖：数据全走 API create（conftest grades 种子行占 C25/C30，用例避开）。
 """
 
@@ -44,7 +46,7 @@ def _switch(db_client: TestClient, token: str, tenant: str) -> str:
 @pytest.mark.fn("M04.F09.I01")
 def test_brands_crud_roundtrip(db_client: TestClient, bearer: str) -> None:
     headers = _auth(db_client, bearer)
-    # create：默认值镜像（tenantId=当前租户、缺省 sortOrder=0）
+    # create：默认值镜像（缺省 sortOrder=0）
     r1 = db_client.post(
         "/api/catalog/brands",
         json={
@@ -59,7 +61,8 @@ def test_brands_crud_roundtrip(db_client: TestClient, bearer: str) -> None:
     assert r1.status_code == 200, r1.text
     row = r1.json()
     assert row["code"] == "BRD-01"
-    assert row["tenantId"] == "city-lab"
+    # shared 4d42191 四码表 tenantId 摘键（平台级全局共享）：DTO 不再携带该键
+    assert "tenantId" not in row
     assert row["name"] == "混凝土牌号"
     assert row["inspectionObjectCode"] == "OBJ-01"
     assert row["remark"] == "R1"
@@ -93,7 +96,7 @@ def test_brands_crud_roundtrip(db_client: TestClient, bearer: str) -> None:
         == 404
     )
 
-    # create 撞 (tenant, code) = JPA save() merge：全字段覆盖含 createdAt 刷新
+    # create 撞 code = JPA save() merge：全字段覆盖含 createdAt 刷新
     first_created = up_row["createdAt"]
     merge = db_client.post(
         "/api/catalog/brands",
@@ -201,7 +204,7 @@ def test_grades_defaults_and_missing_400(db_client: TestClient, bearer: str) -> 
     )
     assert ok.status_code == 200, ok.text
     row = ok.json()
-    assert row["tenantId"] == "city-lab"
+    assert "tenantId" not in row  # shared 4d42191 摘键
     assert row["sortOrder"] == 0
     assert "inspectionObjectCode" not in row
     assert "remark" not in row
@@ -219,38 +222,46 @@ def test_grades_defaults_and_missing_400(db_client: TestClient, bearer: str) -> 
 
 
 # ----------------------------------------------------------------------
-# M04.F06.I01 型号码表（models）：tenant 隔离
+# M04.F06.I01 型号码表（models）：全局共享跨租户可见
 # ----------------------------------------------------------------------
 
 
 @pytest.mark.fn("M04.F06.I01")
-def test_models_tenant_isolation(db_client: TestClient, bearer: str) -> None:
+def test_models_global_shared_cross_tenant(db_client: TestClient, bearer: str) -> None:
     headers = _auth(db_client, bearer)
     mk = db_client.post(
         "/api/catalog/models",
-        json={"code": "MOD-1", "name": "TENANT-001 型号"},
+        json={"code": "MOD-1", "name": "平台级型号"},
         headers=headers,
     )
     assert mk.status_code == 200, mk.text
+    assert "tenantId" not in mk.json()
 
     t2 = _switch(db_client, bearer, "TENANT-002")
     h2 = _auth(db_client, t2)
-    # list 隔离：只见本租户
-    assert db_client.get("/api/catalog/models", headers=h2).json()["total"] == 0
-    # update/delete 跨租户 miss → 404（findByTenantIdAndCode 语义）
+    # 全局共享：TENANT-002 token 可见 TENANT-001 建的行
+    assert db_client.get("/api/catalog/models", headers=h2).json()["total"] == 1
+    # update/delete 也可操作（无租户 scope，仅 code 定位）
+    up = db_client.put("/api/catalog/models/MOD-1", json={"name": "改名"}, headers=h2)
+    assert up.status_code == 200, up.text
     assert (
-        db_client.put("/api/catalog/models/MOD-1", json={"name": "偷改"}, headers=h2).status_code
-        == 404
+        db_client.get("/api/catalog/models", headers=headers).json()["items"][0]["name"] == "改名"
     )
-    assert db_client.delete("/api/catalog/models/MOD-1", headers=h2).status_code == 404
-    # TENANT-002 自建行互不可见（PK=code 单键，跨租户异 code）
+    # TENANT-002 自建行同池可见
     mk2 = db_client.post(
         "/api/catalog/models",
         json={"code": "MOD-2", "name": "TENANT-002 型号"},
         headers=h2,
     )
     assert mk2.status_code == 200, mk2.text
-    assert mk2.json()["tenantId"] == "TENANT-002"
-    assert db_client.get("/api/catalog/models", headers=h2).json()["total"] == 1
-    mine = db_client.get("/api/catalog/models", headers=headers).json()
-    assert [r["code"] for r in mine["items"]] == ["MOD-1"]
+    assert db_client.get("/api/catalog/models", headers=h2).json()["total"] == 2
+    # merge 覆盖（同 code）两侧同池
+    merge = db_client.post(
+        "/api/catalog/models",
+        json={"code": "MOD-1", "name": "重创建"},
+        headers=h2,
+    )
+    assert merge.status_code == 200, merge.text
+    both = db_client.get("/api/catalog/models", headers=headers).json()
+    assert both["total"] == 2  # merge 未新增行
+    assert [r["code"] for r in both["items"]] == ["MOD-1", "MOD-2"]

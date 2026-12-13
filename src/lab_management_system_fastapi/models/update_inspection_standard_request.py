@@ -30,7 +30,7 @@ except ImportError:
 
 class UpdateInspectionStandardRequest(BaseModel):
     """
-    UpdateInspectionStandardRequest
+    更新检测标准请求（仅传字段更新；code 主键不可改）
     """ # noqa: E501
     name: Optional[StrictStr] = None
     version: Optional[StrictStr] = None

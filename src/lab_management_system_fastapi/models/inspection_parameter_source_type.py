@@ -28,7 +28,7 @@ except ImportError:
 
 class InspectionParameterSourceType(str, Enum):
     """
-    InspectionParameterSourceType
+    检测参数来源类型
     """
 
     """

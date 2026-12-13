@@ -20,7 +20,7 @@ import json
 
 
 
-from pydantic import BaseModel, ConfigDict, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
 from lab_management_system_fastapi.models.flow_action import FlowAction
 try:
@@ -30,12 +30,12 @@ except ImportError:
 
 class FlowActionRequest(BaseModel):
     """
-    FlowActionRequest
+    流程批量动作请求（提交/退回/撤回，对 ids 逐单生效）
     """ # noqa: E501
-    ids: List[StrictStr]
-    action: FlowAction
-    operator: StrictStr
-    reason: Optional[StrictStr] = None
+    ids: List[StrictStr] = Field(description="接样单 ID 列表")
+    action: FlowAction = Field(description="流程动作")
+    operator: StrictStr = Field(description="操作人（写入流程历史）")
+    reason: Optional[StrictStr] = Field(default=None, description="退回/撤回原因")
     __properties: ClassVar[List[str]] = ["ids", "action", "operator", "reason"]
 
     model_config = {

@@ -28,7 +28,7 @@ except ImportError:
 
 class FlowAction(str, Enum):
     """
-    FlowAction
+    流程动作
     """
 
     """

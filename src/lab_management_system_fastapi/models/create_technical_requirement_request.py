@@ -20,8 +20,8 @@ import json
 
 
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
-from typing import Any, ClassVar, Dict, List, Optional
+from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, StrictStr
+from typing import Any, ClassVar, Dict, List, Optional, Union
 from lab_management_system_fastapi.models.requirement_comparison import RequirementComparison
 from lab_management_system_fastapi.models.requirement_judgment_mode import RequirementJudgmentMode
 from lab_management_system_fastapi.models.requirement_value_type import RequirementValueType
@@ -33,15 +33,15 @@ except ImportError:
 
 class CreateTechnicalRequirementRequest(BaseModel):
     """
-    CreateTechnicalRequirementRequest
+    创建技术要求请求（复合主键三键必填；字段语义同实体）
     """ # noqa: E501
     inspection_object_code: StrictStr = Field(alias="inspectionObjectCode")
     inspection_parameter_code: StrictStr = Field(alias="inspectionParameterCode")
     judgment_standard_code: StrictStr = Field(alias="judgmentStandardCode")
     conditions: Optional[StrictStr] = None
     value_type: Optional[RequirementValueType] = Field(default=None, alias="valueType")
-    min_value: Optional[StrictInt] = Field(default=None, alias="minValue")
-    max_value: Optional[StrictInt] = Field(default=None, alias="maxValue")
+    min_value: Optional[Union[StrictFloat, StrictInt]] = Field(default=None, alias="minValue")
+    max_value: Optional[Union[StrictFloat, StrictInt]] = Field(default=None, alias="maxValue")
     target_value: Optional[StrictStr] = Field(default=None, alias="targetValue")
     expression: Optional[StrictStr] = None
     unit: Optional[StrictStr] = None

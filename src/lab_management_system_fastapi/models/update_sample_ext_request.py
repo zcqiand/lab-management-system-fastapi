@@ -29,7 +29,7 @@ except ImportError:
 
 class UpdateSampleExtRequest(BaseModel):
     """
-    UpdateSampleExtRequest
+    样品扩展属性整体替换请求（PUT 语义：整体覆盖，非合并）
     """ # noqa: E501
     ext: Dict[str, StrictStr]
     __properties: ClassVar[List[str]] = ["ext"]

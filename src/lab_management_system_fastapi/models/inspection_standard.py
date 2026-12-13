@@ -30,17 +30,17 @@ except ImportError:
 
 class InspectionStandard(BaseModel):
     """
-    InspectionStandard
+    检测标准（试验方法/判定依据的标准条目，语料导入与手工维护双入口）
     """ # noqa: E501
-    code: StrictStr
-    name: StrictStr
-    version: Optional[StrictStr] = None
-    status: InspectionStandardStatus
-    source_document_id: Optional[StrictStr] = Field(default=None, alias="sourceDocumentId")
-    source_hash: Optional[StrictStr] = Field(default=None, alias="sourceHash")
-    sort_order: StrictInt = Field(alias="sortOrder")
-    created_at: StrictStr = Field(alias="createdAt")
-    updated_at: StrictStr = Field(alias="updatedAt")
+    code: StrictStr = Field(description="标准 code（主键）")
+    name: StrictStr = Field(description="标准名称（含编号，如 GB/T 50081-2019）")
+    version: Optional[StrictStr] = Field(default=None, description="版本号")
+    status: InspectionStandardStatus = Field(description="标准状态")
+    source_document_id: Optional[StrictStr] = Field(default=None, description="来源语料文档 ID（语料导入溯源；手工建为空）", alias="sourceDocumentId")
+    source_hash: Optional[StrictStr] = Field(default=None, description="来源语料哈希（导入版本比对）", alias="sourceHash")
+    sort_order: StrictInt = Field(description="排序号", alias="sortOrder")
+    created_at: StrictStr = Field(description="创建时间", alias="createdAt")
+    updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
     __properties: ClassVar[List[str]] = ["code", "name", "version", "status", "sourceDocumentId", "sourceHash", "sortOrder", "createdAt", "updatedAt"]
 
     model_config = {

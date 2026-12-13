@@ -29,10 +29,10 @@ except ImportError:
 
 class StandardParameterLink(BaseModel):
     """
-    StandardParameterLink
+    标准↔参数关联行（该标准下定义的参数）
     """ # noqa: E501
-    inspection_standard_code: StrictStr = Field(alias="inspectionStandardCode")
-    inspection_parameter_code: StrictStr = Field(alias="inspectionParameterCode")
+    inspection_standard_code: StrictStr = Field(description="检测标准 code", alias="inspectionStandardCode")
+    inspection_parameter_code: StrictStr = Field(description="检测参数 code", alias="inspectionParameterCode")
     __properties: ClassVar[List[str]] = ["inspectionStandardCode", "inspectionParameterCode"]
 
     model_config = {

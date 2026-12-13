@@ -26,20 +26,21 @@ except ImportError:
     from typing_extensions import Self
 
 
-class ExtFieldDefSource(str, Enum):
+class RetestMode(str, Enum):
     """
-    ExtFieldDefSource
+    复验方式
     """
 
     """
     allowed enum values
     """
-    SAMPLE = 'sample'
-    RECEIPT = 'receipt'
+    NONE = 'none'
+    DOUBLE = 'double'
+    ORIGINAL = 'original'
 
     @classmethod
     def from_json(cls, json_str: str) -> Self:
-        """Create an instance of ExtFieldDefSource from a JSON string"""
+        """Create an instance of RetestMode from a JSON string"""
         return cls(json.loads(json_str))
 
 

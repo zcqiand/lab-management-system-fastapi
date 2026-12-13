@@ -29,16 +29,16 @@ except ImportError:
 
 class InspectionSpecialty(BaseModel):
     """
-    InspectionSpecialty
+    检测专项（能力字典顶层分类）
     """ # noqa: E501
-    code: StrictStr
-    official_no: StrictStr = Field(alias="officialNo")
-    name: StrictStr
-    is_official: StrictBool = Field(alias="isOfficial")
-    enabled: StrictBool
-    sort_order: StrictInt = Field(alias="sortOrder")
-    created_at: StrictStr = Field(alias="createdAt")
-    updated_at: StrictStr = Field(alias="updatedAt")
+    code: StrictStr = Field(description="专项 code（主键）")
+    official_no: StrictStr = Field(description="官方编号（资质认定证书附表编号等）", alias="officialNo")
+    name: StrictStr = Field(description="专项名称")
+    is_official: StrictBool = Field(description="是否官方专项", alias="isOfficial")
+    enabled: StrictBool = Field(description="是否启用")
+    sort_order: StrictInt = Field(description="排序号", alias="sortOrder")
+    created_at: StrictStr = Field(description="创建时间", alias="createdAt")
+    updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
     __properties: ClassVar[List[str]] = ["code", "officialNo", "name", "isOfficial", "enabled", "sortOrder", "createdAt", "updatedAt"]
 
     model_config = {

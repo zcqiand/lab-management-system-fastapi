@@ -28,7 +28,7 @@ except ImportError:
 
 class FlowStatus(str, Enum):
     """
-    FlowStatus
+    试验流程 8 阶段状态
     """
 
     """

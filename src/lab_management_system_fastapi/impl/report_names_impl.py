@@ -3,13 +3,14 @@ lab-springboot InspectionReportNameService / InspectionJunctionService
 （REQ-2026-003 T-3；注释标注参照方法）。
 
 平台级（无 tenant 列）；save()=JPA merge 镜像（同主键覆盖全部载荷字段含
-None）；ext_fields jsonb 直转；三 junction 家族 unlink 幂等 204，standard
+None）；ext_fields 已随契约摘除（DTO 不再携带、Entity 列不再写入，springboot
+InspectionReportNameMapper 同形状）；三 junction 家族 unlink 幂等 204，standard
 家族 role 是键部件。
 """
 
 from __future__ import annotations
 
-from typing import Any, cast
+from typing import Any
 
 from lab_management_system_fastapi.apis.report_names_api_base import (
     BaseReportNamesApi,
@@ -30,7 +31,6 @@ from lab_management_system_fastapi.impl.inspection_support import (
     unlink_junction,
     upsert_junction,
 )
-from lab_management_system_fastapi.models.ext_field_def import ExtFieldDef
 from lab_management_system_fastapi.models.inspection_report_name import (
     InspectionReportName,
 )
@@ -60,15 +60,6 @@ from lab_management_system_fastapi.models.report_names_list_report_names200_resp
 )
 
 
-def _ext_fields_raw(body: Any) -> list[dict[str, Any]] | None:
-    """extFields 契约类型是 List[ExtFieldDef]（嵌套 pydantic 模型）——jsonb 列
-    只吃纯 Python 结构，落库前 model_dump 归一化（读回由响应模型反向校验）。"""
-    ext = getattr(body, "ext_fields", None)
-    if ext is None:
-        return None
-    return [f.model_dump(by_alias=True) for f in ext]
-
-
 def _report_name_dto(row: InspectionReportNames) -> InspectionReportName:
     return InspectionReportName(
         code=row.code,
@@ -76,7 +67,6 @@ def _report_name_dto(row: InspectionReportNames) -> InspectionReportName:
         fullName=row.full_name,
         templatePath=row.template_path,
         summaryName=row.summary_name,
-        extFields=cast(list[ExtFieldDef] | None, row.ext_fields),
         description=row.description,
         sortOrder=row.sort_order,
         createdAt=row.created_at,
@@ -127,7 +117,6 @@ class ReportNamesApiImpl(BaseReportNamesApi):
                 full_name=body.full_name,
                 template_path=body.template_path,
                 summary_name=body.summary_name,
-                ext_fields=_ext_fields_raw(body),
                 description=body.description,
                 sort_order=body.sort_order if body.sort_order is not None else 0,
                 created_at=now,
@@ -140,7 +129,6 @@ class ReportNamesApiImpl(BaseReportNamesApi):
             row.full_name = body.full_name
             row.template_path = body.template_path
             row.summary_name = body.summary_name
-            row.ext_fields = _ext_fields_raw(body)
             row.description = body.description
             row.sort_order = body.sort_order if body.sort_order is not None else 0
             row.updated_at = now
@@ -169,7 +157,6 @@ class ReportNamesApiImpl(BaseReportNamesApi):
                 "full_name",
                 "template_path",
                 "summary_name",
-                "ext_fields",
                 "description",
                 "sort_order",
             )
@@ -177,8 +164,6 @@ class ReportNamesApiImpl(BaseReportNamesApi):
         }
         if not partial:
             raise BadRequestError("update payload is empty")
-        if "ext_fields" in partial:
-            partial["ext_fields"] = _ext_fields_raw(body)
         row = ctx.session.get(InspectionReportNames, code)
         if row is None:
             raise NotFoundError(f"report name not found: {code}")

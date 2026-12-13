@@ -29,7 +29,7 @@ except ImportError:
 
 class UpdateInspectionObjectRequest(BaseModel):
     """
-    UpdateInspectionObjectRequest
+    更新检测项目请求（仅传字段更新；code 主键不可改）
     """ # noqa: E501
     inspection_specialty_code: Optional[StrictStr] = Field(default=None, alias="inspectionSpecialtyCode")
     source_project_no: Optional[StrictStr] = Field(default=None, alias="sourceProjectNo")

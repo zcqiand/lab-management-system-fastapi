@@ -29,7 +29,7 @@ except ImportError:
 
 class CreateCatalogEntryRequest(BaseModel):
     """
-    CreateCatalogEntryRequest
+    四码表通用创建请求（brand/model/spec/grade 四表同构复用）
     """ # noqa: E501
     code: StrictStr
     inspection_object_code: Optional[StrictStr] = Field(default=None, alias="inspectionObjectCode")

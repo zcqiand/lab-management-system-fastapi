@@ -20,8 +20,8 @@ import json
 
 
 
-from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
-from typing import Any, ClassVar, Dict, List, Optional
+from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, StrictStr
+from typing import Any, ClassVar, Dict, List, Optional, Union
 from lab_management_system_fastapi.models.requirement_comparison import RequirementComparison
 from lab_management_system_fastapi.models.requirement_judgment_mode import RequirementJudgmentMode
 from lab_management_system_fastapi.models.requirement_value_type import RequirementValueType
@@ -33,35 +33,34 @@ except ImportError:
 
 class TechnicalRequirement(BaseModel):
     """
-    TechnicalRequirement
+    技术要求（检测对象×参数×判定标准三元组的限值定义，复合主键）
     """ # noqa: E501
-    tenant_id: StrictStr = Field(alias="tenantId")
-    inspection_object_code: StrictStr = Field(alias="inspectionObjectCode")
-    inspection_parameter_code: StrictStr = Field(alias="inspectionParameterCode")
-    judgment_standard_code: StrictStr = Field(alias="judgmentStandardCode")
-    conditions: Optional[StrictStr] = None
-    value_type: RequirementValueType = Field(alias="valueType")
-    min_value: Optional[StrictInt] = Field(default=None, alias="minValue")
-    max_value: Optional[StrictInt] = Field(default=None, alias="maxValue")
-    target_value: Optional[StrictStr] = Field(default=None, alias="targetValue")
-    expression: Optional[StrictStr] = None
-    unit: Optional[StrictStr] = None
-    comparison: RequirementComparison
-    judgment_mode: RequirementJudgmentMode = Field(alias="judgmentMode")
-    verification_status: RequirementVerificationStatus = Field(alias="verificationStatus")
-    clause: Optional[StrictStr] = None
-    source_page: Optional[StrictInt] = Field(default=None, alias="sourcePage")
-    source_hash: Optional[StrictStr] = Field(default=None, alias="sourceHash")
-    brand: Optional[StrictStr] = None
-    model: Optional[StrictStr] = None
-    grade: Optional[StrictStr] = None
-    spec: Optional[StrictStr] = None
-    sieve: Optional[StrictStr] = None
-    remark: Optional[StrictStr] = None
-    sort_order: StrictInt = Field(alias="sortOrder")
-    created_at: StrictStr = Field(alias="createdAt")
-    updated_at: StrictStr = Field(alias="updatedAt")
-    __properties: ClassVar[List[str]] = ["tenantId", "inspectionObjectCode", "inspectionParameterCode", "judgmentStandardCode", "conditions", "valueType", "minValue", "maxValue", "targetValue", "expression", "unit", "comparison", "judgmentMode", "verificationStatus", "clause", "sourcePage", "sourceHash", "brand", "model", "grade", "spec", "sieve", "remark", "sortOrder", "createdAt", "updatedAt"]
+    inspection_object_code: StrictStr = Field(description="检测对象 code（复合主键之一）", alias="inspectionObjectCode")
+    inspection_parameter_code: StrictStr = Field(description="检测参数 code（复合主键之一）", alias="inspectionParameterCode")
+    judgment_standard_code: StrictStr = Field(description="判定依据标准 code（复合主键之一）", alias="judgmentStandardCode")
+    conditions: Optional[StrictStr] = Field(default=None, description="适用条件（条件表达式，命中才适用本要求）")
+    value_type: RequirementValueType = Field(description="值类型", alias="valueType")
+    min_value: Optional[Union[StrictFloat, StrictInt]] = Field(default=None, description="限值下界（numeric/range 用；小数精度见 DB 列定义）", alias="minValue")
+    max_value: Optional[Union[StrictFloat, StrictInt]] = Field(default=None, description="限值上界（numeric/range 用）", alias="maxValue")
+    target_value: Optional[StrictStr] = Field(default=None, description="目标值（string 型要求的目标文案）", alias="targetValue")
+    expression: Optional[StrictStr] = Field(default=None, description="求值表达式（formula 型）")
+    unit: Optional[StrictStr] = Field(default=None, description="计量单位")
+    comparison: RequirementComparison = Field(description="判定比较符")
+    judgment_mode: RequirementJudgmentMode = Field(description="判定模式", alias="judgmentMode")
+    verification_status: RequirementVerificationStatus = Field(description="核验状态", alias="verificationStatus")
+    clause: Optional[StrictStr] = Field(default=None, description="标准原文条款号（溯源）")
+    source_page: Optional[StrictInt] = Field(default=None, description="标准原文出处页码（溯源）", alias="sourcePage")
+    source_hash: Optional[StrictStr] = Field(default=None, description="来源语料哈希（导入版本比对）", alias="sourceHash")
+    brand: Optional[StrictStr] = Field(default=None, description="适用品牌（逻辑引用 M04 品牌码表；空=不限）")
+    model: Optional[StrictStr] = Field(default=None, description="适用型号（逻辑引用 M04 型号码表；空=不限）")
+    grade: Optional[StrictStr] = Field(default=None, description="适用等级（逻辑引用 M04 等级码表；空=不限）")
+    spec: Optional[StrictStr] = Field(default=None, description="适用规格（逻辑引用 M04 规格码表；空=不限）")
+    sieve: Optional[StrictStr] = Field(default=None, description="筛孔/筛径等附加维度（如砂筛析）")
+    remark: Optional[StrictStr] = Field(default=None, description="备注")
+    sort_order: StrictInt = Field(description="排序号", alias="sortOrder")
+    created_at: StrictStr = Field(description="创建时间", alias="createdAt")
+    updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
+    __properties: ClassVar[List[str]] = ["inspectionObjectCode", "inspectionParameterCode", "judgmentStandardCode", "conditions", "valueType", "minValue", "maxValue", "targetValue", "expression", "unit", "comparison", "judgmentMode", "verificationStatus", "clause", "sourcePage", "sourceHash", "brand", "model", "grade", "spec", "sieve", "remark", "sortOrder", "createdAt", "updatedAt"]
 
     model_config = {
         "populate_by_name": True,
@@ -112,7 +111,6 @@ class TechnicalRequirement(BaseModel):
             return cls.model_validate(obj)
 
         _obj = cls.model_validate({
-            "tenantId": obj.get("tenantId"),
             "inspectionObjectCode": obj.get("inspectionObjectCode"),
             "inspectionParameterCode": obj.get("inspectionParameterCode"),
             "judgmentStandardCode": obj.get("judgmentStandardCode"),

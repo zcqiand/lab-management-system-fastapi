@@ -22,6 +22,7 @@ import json
 
 from pydantic import BaseModel, ConfigDict, Field, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
+from lab_management_system_fastapi.models.retest_mode import RetestMode
 try:
     from typing import Self
 except ImportError:
@@ -29,7 +30,7 @@ except ImportError:
 
 class UpdateSampleReceiptRequest(BaseModel):
     """
-    UpdateSampleReceiptRequest
+    更新接样单请求（仅传字段更新，未传字段保持不变）
     """ # noqa: E501
     contract_id: Optional[StrictStr] = Field(default=None, alias="contractId")
     commission_code: Optional[StrictStr] = Field(default=None, alias="commissionCode")
@@ -57,11 +58,12 @@ class UpdateSampleReceiptRequest(BaseModel):
     test_start_date: Optional[StrictStr] = Field(default=None, alias="testStartDate")
     test_end_date: Optional[StrictStr] = Field(default=None, alias="testEndDate")
     original_record_no: Optional[StrictStr] = Field(default=None, alias="originalRecordNo")
+    retest_mode: Optional[RetestMode] = Field(default=None, alias="retestMode")
     remark: Optional[StrictStr] = None
     judgment_basis: Optional[List[StrictStr]] = Field(default=None, alias="judgmentBasis")
     testing_basis: Optional[List[StrictStr]] = Field(default=None, alias="testingBasis")
     test_parameters: Optional[List[StrictStr]] = Field(default=None, alias="testParameters")
-    __properties: ClassVar[List[str]] = ["contractId", "commissionCode", "commissionDate", "commissionRegisterCode", "commissionRegisterDate", "categoryCode", "projectName", "clientUnit", "buildingUnit", "supervisorUnit", "constructionUnit", "witnessUnit", "samplingLocation", "witness", "witnessPhone", "inspector", "inspectorPhone", "receivedBy", "sampleSource", "testCategory", "testEnvironment", "mainEquipment", "testOperator", "testStartDate", "testEndDate", "originalRecordNo", "remark", "judgmentBasis", "testingBasis", "testParameters"]
+    __properties: ClassVar[List[str]] = ["contractId", "commissionCode", "commissionDate", "commissionRegisterCode", "commissionRegisterDate", "categoryCode", "projectName", "clientUnit", "buildingUnit", "supervisorUnit", "constructionUnit", "witnessUnit", "samplingLocation", "witness", "witnessPhone", "inspector", "inspectorPhone", "receivedBy", "sampleSource", "testCategory", "testEnvironment", "mainEquipment", "testOperator", "testStartDate", "testEndDate", "originalRecordNo", "retestMode", "remark", "judgmentBasis", "testingBasis", "testParameters"]
 
     model_config = {
         "populate_by_name": True,
@@ -138,6 +140,7 @@ class UpdateSampleReceiptRequest(BaseModel):
             "testStartDate": obj.get("testStartDate"),
             "testEndDate": obj.get("testEndDate"),
             "originalRecordNo": obj.get("originalRecordNo"),
+            "retestMode": obj.get("retestMode"),
             "remark": obj.get("remark"),
             "judgmentBasis": obj.get("judgmentBasis"),
             "testingBasis": obj.get("testingBasis"),

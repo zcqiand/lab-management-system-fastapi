@@ -29,16 +29,16 @@ except ImportError:
 
 class UpdateTestRecordRequest(BaseModel):
     """
-    UpdateTestRecordRequest
+    更新检测记录请求（仅传字段更新，未传字段保持不变）
     """ # noqa: E501
     sample_id: Optional[StrictStr] = Field(default=None, alias="sampleId")
     parameter_code: Optional[StrictStr] = Field(default=None, alias="parameterCode")
     standard_code: Optional[StrictStr] = Field(default=None, alias="standardCode")
-    requirement_code: Optional[StrictStr] = Field(default=None, alias="requirementCode")
+    ext: Optional[Dict[str, Any]] = None
     requirement: Optional[StrictStr] = None
     result: Optional[StrictStr] = None
     verdict: Optional[StrictStr] = None
-    __properties: ClassVar[List[str]] = ["sampleId", "parameterCode", "standardCode", "requirementCode", "requirement", "result", "verdict"]
+    __properties: ClassVar[List[str]] = ["sampleId", "parameterCode", "standardCode", "ext", "requirement", "result", "verdict"]
 
     model_config = {
         "populate_by_name": True,
@@ -92,7 +92,7 @@ class UpdateTestRecordRequest(BaseModel):
             "sampleId": obj.get("sampleId"),
             "parameterCode": obj.get("parameterCode"),
             "standardCode": obj.get("standardCode"),
-            "requirementCode": obj.get("requirementCode"),
+            "ext": obj.get("ext"),
             "requirement": obj.get("requirement"),
             "result": obj.get("result"),
             "verdict": obj.get("verdict")

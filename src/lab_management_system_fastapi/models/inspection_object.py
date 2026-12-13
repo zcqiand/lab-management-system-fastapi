@@ -29,19 +29,19 @@ except ImportError:
 
 class InspectionObject(BaseModel):
     """
-    InspectionObject
+    检测项目（挂在专项下，来源标准原文的项目条目）
     """ # noqa: E501
-    code: StrictStr
-    inspection_specialty_code: StrictStr = Field(alias="inspectionSpecialtyCode")
-    source_project_no: StrictStr = Field(alias="sourceProjectNo")
-    source_project_name: StrictStr = Field(alias="sourceProjectName")
-    name: StrictStr
-    is_optional_for_qualification: StrictBool = Field(alias="isOptionalForQualification")
-    is_official: StrictBool = Field(alias="isOfficial")
-    enabled: StrictBool
-    sort_order: StrictInt = Field(alias="sortOrder")
-    created_at: StrictStr = Field(alias="createdAt")
-    updated_at: StrictStr = Field(alias="updatedAt")
+    code: StrictStr = Field(description="项目 code（主键）")
+    inspection_specialty_code: StrictStr = Field(description="所属检测专项 code（逻辑 FK → inspection_specialties）", alias="inspectionSpecialtyCode")
+    source_project_no: StrictStr = Field(description="来源项目编号（标准原文条目号）", alias="sourceProjectNo")
+    source_project_name: StrictStr = Field(description="来源项目名称（标准原文条目名）", alias="sourceProjectName")
+    name: StrictStr = Field(description="项目名称")
+    is_optional_for_qualification: StrictBool = Field(description="是否资质可选项目", alias="isOptionalForQualification")
+    is_official: StrictBool = Field(description="是否官方项目", alias="isOfficial")
+    enabled: StrictBool = Field(description="是否启用")
+    sort_order: StrictInt = Field(description="排序号", alias="sortOrder")
+    created_at: StrictStr = Field(description="创建时间", alias="createdAt")
+    updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
     __properties: ClassVar[List[str]] = ["code", "inspectionSpecialtyCode", "sourceProjectNo", "sourceProjectName", "name", "isOptionalForQualification", "isOfficial", "enabled", "sortOrder", "createdAt", "updatedAt"]
 
     model_config = {

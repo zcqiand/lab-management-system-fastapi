@@ -29,13 +29,13 @@ except ImportError:
 
 class ParamInterfaceLink(BaseModel):
     """
-    ParamInterfaceLink
+    参数↔界面关联行（可选挂报告名称与检测依据）
     """ # noqa: E501
-    inspection_parameter_code: StrictStr = Field(alias="inspectionParameterCode")
-    param_interface_code: StrictStr = Field(alias="paramInterfaceCode")
-    report_name_code: Optional[StrictStr] = Field(default=None, alias="reportNameCode")
-    config: Optional[Dict[str, Any]] = None
-    __properties: ClassVar[List[str]] = ["inspectionParameterCode", "paramInterfaceCode", "reportNameCode", "config"]
+    inspection_parameter_code: StrictStr = Field(description="检测参数 code", alias="inspectionParameterCode")
+    param_interface_code: StrictStr = Field(description="参数界面 code", alias="paramInterfaceCode")
+    report_name_code: Optional[StrictStr] = Field(default=None, description="关联报告名称 code（可空）", alias="reportNameCode")
+    inspection_standard_code: Optional[StrictStr] = Field(default=None, description="绑定的检测依据 code，可空=不限依据。", alias="inspectionStandardCode")
+    __properties: ClassVar[List[str]] = ["inspectionParameterCode", "paramInterfaceCode", "reportNameCode", "inspectionStandardCode"]
 
     model_config = {
         "populate_by_name": True,
@@ -89,7 +89,7 @@ class ParamInterfaceLink(BaseModel):
             "inspectionParameterCode": obj.get("inspectionParameterCode"),
             "paramInterfaceCode": obj.get("paramInterfaceCode"),
             "reportNameCode": obj.get("reportNameCode"),
-            "config": obj.get("config")
+            "inspectionStandardCode": obj.get("inspectionStandardCode")
         })
         return _obj
 

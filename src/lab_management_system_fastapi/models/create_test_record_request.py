@@ -29,16 +29,16 @@ except ImportError:
 
 class CreateTestRecordRequest(BaseModel):
     """
-    CreateTestRecordRequest
+    创建检测记录请求（字段语义同 TestRecord 实体）
     """ # noqa: E501
     sample_id: StrictStr = Field(alias="sampleId")
     parameter_code: StrictStr = Field(alias="parameterCode")
     standard_code: Optional[StrictStr] = Field(default=None, alias="standardCode")
-    requirement_code: Optional[StrictStr] = Field(default=None, alias="requirementCode")
+    ext: Optional[Dict[str, Any]] = None
     requirement: StrictStr
     result: StrictStr
     verdict: Optional[StrictStr] = None
-    __properties: ClassVar[List[str]] = ["sampleId", "parameterCode", "standardCode", "requirementCode", "requirement", "result", "verdict"]
+    __properties: ClassVar[List[str]] = ["sampleId", "parameterCode", "standardCode", "ext", "requirement", "result", "verdict"]
 
     model_config = {
         "populate_by_name": True,
@@ -92,7 +92,7 @@ class CreateTestRecordRequest(BaseModel):
             "sampleId": obj.get("sampleId"),
             "parameterCode": obj.get("parameterCode"),
             "standardCode": obj.get("standardCode"),
-            "requirementCode": obj.get("requirementCode"),
+            "ext": obj.get("ext"),
             "requirement": obj.get("requirement"),
             "result": obj.get("result"),
             "verdict": obj.get("verdict")

@@ -20,7 +20,7 @@ import json
 
 
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
 try:
     from typing import Self
@@ -29,18 +29,16 @@ except ImportError:
 
 class ParamInterface(BaseModel):
     """
-    ParamInterface
+    参数界面（检测参数的动态采集表单定义，schema 驱动）
     """ # noqa: E501
-    code: StrictStr
-    name: Optional[StrictStr] = None
-    component_path: StrictStr = Field(alias="componentPath")
-    description: Optional[StrictStr] = None
-    is_official: Optional[StrictBool] = Field(default=None, alias="isOfficial")
-    sort_order: StrictInt = Field(alias="sortOrder")
-    config: Optional[Dict[str, Any]] = None
-    created_at: StrictStr = Field(alias="createdAt")
-    updated_at: StrictStr = Field(alias="updatedAt")
-    __properties: ClassVar[List[str]] = ["code", "name", "componentPath", "description", "isOfficial", "sortOrder", "config", "createdAt", "updatedAt"]
+    code: StrictStr = Field(description="界面 code（主键）界面 code（主键）")
+    name: Optional[StrictStr] = Field(default=None, description="界面名称")
+    description: Optional[StrictStr] = Field(default=None, description="描述")
+    version: StrictInt = Field(description="表单结构版本，结构迭代升级用，服务端管理，缺省 1。")
+    config: Optional[Dict[str, Any]] = Field(default=None, description="表单结构定义（Schema）：{ title?, fields[], computed?, params? }。")
+    created_at: StrictStr = Field(description="创建时间", alias="createdAt")
+    updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
+    __properties: ClassVar[List[str]] = ["code", "name", "description", "version", "config", "createdAt", "updatedAt"]
 
     model_config = {
         "populate_by_name": True,
@@ -93,10 +91,8 @@ class ParamInterface(BaseModel):
         _obj = cls.model_validate({
             "code": obj.get("code"),
             "name": obj.get("name"),
-            "componentPath": obj.get("componentPath"),
             "description": obj.get("description"),
-            "isOfficial": obj.get("isOfficial"),
-            "sortOrder": obj.get("sortOrder"),
+            "version": obj.get("version"),
             "config": obj.get("config"),
             "createdAt": obj.get("createdAt"),
             "updatedAt": obj.get("updatedAt")

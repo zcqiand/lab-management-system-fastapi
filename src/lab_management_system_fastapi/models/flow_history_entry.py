@@ -31,14 +31,14 @@ except ImportError:
 
 class FlowHistoryEntry(BaseModel):
     """
-    FlowHistoryEntry
+    流程历史条目（flow_history jsonb 数组元素，append-only）
     """ # noqa: E501
-    action: FlowAction
-    var_from: FlowStatus = Field(alias="from")
-    to: FlowStatus
-    operator: StrictStr
-    at: StrictStr
-    reason: Optional[StrictStr] = None
+    action: FlowAction = Field(description="动作类型")
+    var_from: FlowStatus = Field(description="动作前阶段", alias="from")
+    to: FlowStatus = Field(description="动作后阶段")
+    operator: StrictStr = Field(description="操作人")
+    at: StrictStr = Field(description="动作时间")
+    reason: Optional[StrictStr] = Field(default=None, description="退回/撤回原因")
     __properties: ClassVar[List[str]] = ["action", "from", "to", "operator", "at", "reason"]
 
     model_config = {

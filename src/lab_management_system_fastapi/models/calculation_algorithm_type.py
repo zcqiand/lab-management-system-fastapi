@@ -28,7 +28,7 @@ except ImportError:
 
 class CalculationAlgorithmType(str, Enum):
     """
-    CalculationAlgorithmType
+    计算算法类型
     """
 
     """

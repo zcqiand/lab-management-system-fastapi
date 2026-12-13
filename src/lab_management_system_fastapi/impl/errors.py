@@ -73,6 +73,14 @@ class SaasIdpUnavailableError(ApiError):
     code = "SAAS_UNAVAILABLE"
 
 
+class NotImplementedEndpointError(ApiError):
+    """501 NOT_IMPLEMENTED——契约镜像同步批占位壳（gen_stubs_impl，go notImplemented /
+    laravel/rails GenStubs 同波先例同形）。后续业务切片落地时逐一替换。"""
+
+    status_code = 501
+    code = "NOT_IMPLEMENTED"
+
+
 class MenusUnavailableError(ApiError):
     """菜单快照 miss（重启/TTL 过期/拉取失败）→ 503 可恢复临时态，前端回退静态菜单。"""
 

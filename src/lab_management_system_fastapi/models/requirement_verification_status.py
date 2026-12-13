@@ -28,7 +28,7 @@ except ImportError:
 
 class RequirementVerificationStatus(str, Enum):
     """
-    RequirementVerificationStatus
+    技术要求核验状态
     """
 
     """

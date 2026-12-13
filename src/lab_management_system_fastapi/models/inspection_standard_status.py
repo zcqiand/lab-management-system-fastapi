@@ -28,7 +28,7 @@ except ImportError:
 
 class InspectionStandardStatus(str, Enum):
     """
-    InspectionStandardStatus
+    检测标准状态
     """
 
     """

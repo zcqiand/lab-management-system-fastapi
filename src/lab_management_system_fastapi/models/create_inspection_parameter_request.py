@@ -30,18 +30,14 @@ except ImportError:
 
 class CreateInspectionParameterRequest(BaseModel):
     """
-    CreateInspectionParameterRequest
+    创建检测参数请求（字段语义同 InspectionParameter 实体）
     """ # noqa: E501
     code: StrictStr
     name: StrictStr
-    raw_name: StrictStr = Field(alias="rawName")
-    canonical_name: StrictStr = Field(alias="canonicalName")
-    method_text: Optional[StrictStr] = Field(default=None, alias="methodText")
-    aliases: Optional[List[StrictStr]] = None
     unit: Optional[StrictStr] = None
     source_type: Optional[InspectionParameterSourceType] = Field(default=None, alias="sourceType")
     sort_order: Optional[StrictInt] = Field(default=None, alias="sortOrder")
-    __properties: ClassVar[List[str]] = ["code", "name", "rawName", "canonicalName", "methodText", "aliases", "unit", "sourceType", "sortOrder"]
+    __properties: ClassVar[List[str]] = ["code", "name", "unit", "sourceType", "sortOrder"]
 
     model_config = {
         "populate_by_name": True,
@@ -94,10 +90,6 @@ class CreateInspectionParameterRequest(BaseModel):
         _obj = cls.model_validate({
             "code": obj.get("code"),
             "name": obj.get("name"),
-            "rawName": obj.get("rawName"),
-            "canonicalName": obj.get("canonicalName"),
-            "methodText": obj.get("methodText"),
-            "aliases": obj.get("aliases"),
             "unit": obj.get("unit"),
             "sourceType": obj.get("sourceType"),
             "sortOrder": obj.get("sortOrder")

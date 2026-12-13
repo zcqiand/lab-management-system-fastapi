@@ -68,13 +68,16 @@ from lab_management_system_fastapi.impl.security import JwtIssuer
 
 _ROUTERS = (
     auth_api_router,
+    calc_api_router,
     calculation_methods_api_router,
     contracts_api_router,
     frontend_bind_meta_api_router,
     inspection_catalog_api_router,
     inspection_dictionary_api_router,
     param_interfaces_api_router,
+    print_api_router,
     receipts_api_router,
+    report_name_interfaces_api_router,
     report_names_api_router,
     samples_api_router,
     summary_api_router,

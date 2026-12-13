@@ -30,20 +30,18 @@ except ImportError:
 
 class CreateCalculationMethodRequest(BaseModel):
     """
-    CreateCalculationMethodRequest
+    创建计算方法请求（复合主键两键必填；algorithmType 缺省由服务端定）
     """ # noqa: E501
     inspection_object_code: StrictStr = Field(alias="inspectionObjectCode")
     inspection_parameter_code: StrictStr = Field(alias="inspectionParameterCode")
     testing_standard_code: Optional[StrictStr] = Field(default=None, alias="testingStandardCode")
-    report_name_code: Optional[StrictStr] = Field(default=None, alias="reportNameCode")
     algorithm_type: Optional[CalculationAlgorithmType] = Field(default=None, alias="algorithmType")
-    specimen_count: Optional[StrictInt] = Field(default=None, alias="specimenCount")
     formula: Optional[StrictStr] = None
     conditions: Optional[StrictStr] = None
     rounding_rule: Optional[StrictStr] = Field(default=None, alias="roundingRule")
     remark: Optional[StrictStr] = None
     sort_order: Optional[StrictInt] = Field(default=None, alias="sortOrder")
-    __properties: ClassVar[List[str]] = ["inspectionObjectCode", "inspectionParameterCode", "testingStandardCode", "reportNameCode", "algorithmType", "specimenCount", "formula", "conditions", "roundingRule", "remark", "sortOrder"]
+    __properties: ClassVar[List[str]] = ["inspectionObjectCode", "inspectionParameterCode", "testingStandardCode", "algorithmType", "formula", "conditions", "roundingRule", "remark", "sortOrder"]
 
     model_config = {
         "populate_by_name": True,
@@ -97,9 +95,7 @@ class CreateCalculationMethodRequest(BaseModel):
             "inspectionObjectCode": obj.get("inspectionObjectCode"),
             "inspectionParameterCode": obj.get("inspectionParameterCode"),
             "testingStandardCode": obj.get("testingStandardCode"),
-            "reportNameCode": obj.get("reportNameCode"),
             "algorithmType": obj.get("algorithmType"),
-            "specimenCount": obj.get("specimenCount"),
             "formula": obj.get("formula"),
             "conditions": obj.get("conditions"),
             "roundingRule": obj.get("roundingRule"),

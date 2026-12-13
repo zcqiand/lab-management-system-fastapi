@@ -28,7 +28,7 @@ except ImportError:
 
 class ContractStatus(str, Enum):
     """
-    ContractStatus
+    合同状态
     """
 
     """

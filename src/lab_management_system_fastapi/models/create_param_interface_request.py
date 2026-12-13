@@ -20,7 +20,7 @@ import json
 
 
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
+from pydantic import BaseModel, ConfigDict, StrictInt, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
 try:
     from typing import Self
@@ -29,16 +29,14 @@ except ImportError:
 
 class CreateParamInterfaceRequest(BaseModel):
     """
-    CreateParamInterfaceRequest
+    创建参数界面请求（字段语义同 ParamInterface 实体）
     """ # noqa: E501
     code: StrictStr
     name: Optional[StrictStr] = None
-    component_path: StrictStr = Field(alias="componentPath")
     description: Optional[StrictStr] = None
-    is_official: Optional[StrictBool] = Field(default=None, alias="isOfficial")
-    sort_order: Optional[StrictInt] = Field(default=None, alias="sortOrder")
+    version: Optional[StrictInt] = None
     config: Optional[Dict[str, Any]] = None
-    __properties: ClassVar[List[str]] = ["code", "name", "componentPath", "description", "isOfficial", "sortOrder", "config"]
+    __properties: ClassVar[List[str]] = ["code", "name", "description", "version", "config"]
 
     model_config = {
         "populate_by_name": True,
@@ -91,10 +89,8 @@ class CreateParamInterfaceRequest(BaseModel):
         _obj = cls.model_validate({
             "code": obj.get("code"),
             "name": obj.get("name"),
-            "componentPath": obj.get("componentPath"),
             "description": obj.get("description"),
-            "isOfficial": obj.get("isOfficial"),
-            "sortOrder": obj.get("sortOrder"),
+            "version": obj.get("version"),
             "config": obj.get("config")
         })
         return _obj

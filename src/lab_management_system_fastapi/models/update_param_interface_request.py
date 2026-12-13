@@ -20,7 +20,7 @@ import json
 
 
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
+from pydantic import BaseModel, ConfigDict, StrictInt, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
 try:
     from typing import Self
@@ -29,15 +29,13 @@ except ImportError:
 
 class UpdateParamInterfaceRequest(BaseModel):
     """
-    UpdateParamInterfaceRequest
+    更新参数界面请求（仅传字段更新；code 主键不可改）
     """ # noqa: E501
     name: Optional[StrictStr] = None
-    component_path: Optional[StrictStr] = Field(default=None, alias="componentPath")
     description: Optional[StrictStr] = None
-    is_official: Optional[StrictBool] = Field(default=None, alias="isOfficial")
-    sort_order: Optional[StrictInt] = Field(default=None, alias="sortOrder")
+    version: Optional[StrictInt] = None
     config: Optional[Dict[str, Any]] = None
-    __properties: ClassVar[List[str]] = ["name", "componentPath", "description", "isOfficial", "sortOrder", "config"]
+    __properties: ClassVar[List[str]] = ["name", "description", "version", "config"]
 
     model_config = {
         "populate_by_name": True,
@@ -89,10 +87,8 @@ class UpdateParamInterfaceRequest(BaseModel):
 
         _obj = cls.model_validate({
             "name": obj.get("name"),
-            "componentPath": obj.get("componentPath"),
             "description": obj.get("description"),
-            "isOfficial": obj.get("isOfficial"),
-            "sortOrder": obj.get("sortOrder"),
+            "version": obj.get("version"),
             "config": obj.get("config")
         })
         return _obj

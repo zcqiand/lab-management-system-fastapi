@@ -30,20 +30,16 @@ except ImportError:
 
 class InspectionParameter(BaseModel):
     """
-    InspectionParameter
+    检测参数（最小检测粒度，计算方法/技术要求/检测记录的挂靠点）
     """ # noqa: E501
-    code: StrictStr
-    name: StrictStr
-    raw_name: StrictStr = Field(alias="rawName")
-    canonical_name: StrictStr = Field(alias="canonicalName")
-    method_text: Optional[StrictStr] = Field(default=None, alias="methodText")
-    aliases: List[StrictStr]
-    unit: Optional[StrictStr] = None
-    source_type: InspectionParameterSourceType = Field(alias="sourceType")
-    sort_order: StrictInt = Field(alias="sortOrder")
-    created_at: StrictStr = Field(alias="createdAt")
-    updated_at: StrictStr = Field(alias="updatedAt")
-    __properties: ClassVar[List[str]] = ["code", "name", "rawName", "canonicalName", "methodText", "aliases", "unit", "sourceType", "sortOrder", "createdAt", "updatedAt"]
+    code: StrictStr = Field(description="参数 code（主键）")
+    name: StrictStr = Field(description="参数名称")
+    unit: Optional[StrictStr] = Field(default=None, description="计量单位")
+    source_type: InspectionParameterSourceType = Field(description="来源类型（官方/自建）", alias="sourceType")
+    sort_order: StrictInt = Field(description="排序号", alias="sortOrder")
+    created_at: StrictStr = Field(description="创建时间", alias="createdAt")
+    updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
+    __properties: ClassVar[List[str]] = ["code", "name", "unit", "sourceType", "sortOrder", "createdAt", "updatedAt"]
 
     model_config = {
         "populate_by_name": True,
@@ -96,10 +92,6 @@ class InspectionParameter(BaseModel):
         _obj = cls.model_validate({
             "code": obj.get("code"),
             "name": obj.get("name"),
-            "rawName": obj.get("rawName"),
-            "canonicalName": obj.get("canonicalName"),
-            "methodText": obj.get("methodText"),
-            "aliases": obj.get("aliases"),
             "unit": obj.get("unit"),
             "sourceType": obj.get("sourceType"),
             "sortOrder": obj.get("sortOrder"),

@@ -30,12 +30,12 @@ except ImportError:
 
 class ReportNameStandardLink(BaseModel):
     """
-    ReportNameStandardLink
+    报告名称↔标准关联行（role 区分检测/判定依据）
     """ # noqa: E501
-    report_name_code: StrictStr = Field(alias="reportNameCode")
-    inspection_standard_code: StrictStr = Field(alias="inspectionStandardCode")
-    role: InspectionStandardRole
-    remark: Optional[StrictStr] = None
+    report_name_code: StrictStr = Field(description="报告名称 code", alias="reportNameCode")
+    inspection_standard_code: StrictStr = Field(description="检测标准 code", alias="inspectionStandardCode")
+    role: InspectionStandardRole = Field(description="标准角色")
+    remark: Optional[StrictStr] = Field(default=None, description="备注")
     __properties: ClassVar[List[str]] = ["reportNameCode", "inspectionStandardCode", "role", "remark"]
 
     model_config = {

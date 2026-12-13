@@ -29,32 +29,30 @@ except ImportError:
 
 class Sample(BaseModel):
     """
-    Sample
+    样品（挂在接样单下，数据录入与检测记录的载体）
     """ # noqa: E501
-    id: StrictStr
-    tenant_id: StrictStr = Field(alias="tenantId")
-    receipt_id: StrictStr = Field(alias="receiptId")
-    sample_code: StrictStr = Field(alias="sampleCode")
-    sample_name: Optional[StrictStr] = Field(default=None, alias="sampleName")
-    model: Optional[StrictStr] = None
-    specification: Optional[StrictStr] = None
-    grade: Optional[StrictStr] = None
-    brand: Optional[StrictStr] = None
-    manufacturer: Optional[StrictStr] = None
-    structural_part: Optional[StrictStr] = Field(default=None, alias="structuralPart")
-    represent_quantity: Optional[StrictStr] = Field(default=None, alias="representQuantity")
-    sample_quantity: Optional[StrictStr] = Field(default=None, alias="sampleQuantity")
-    batch_number: Optional[StrictStr] = Field(default=None, alias="batchNumber")
-    supply_unit: Optional[StrictStr] = Field(default=None, alias="supplyUnit")
-    arrival_date: Optional[StrictStr] = Field(default=None, alias="arrivalDate")
-    sampling_date: Optional[StrictStr] = Field(default=None, alias="samplingDate")
-    curing_condition: Optional[StrictStr] = Field(default=None, alias="curingCondition")
-    age: Optional[StrictStr] = None
-    ext: Dict[str, StrictStr]
-    remark: Optional[StrictStr] = None
-    created_at: StrictStr = Field(alias="createdAt")
-    updated_at: StrictStr = Field(alias="updatedAt")
-    __properties: ClassVar[List[str]] = ["id", "tenantId", "receiptId", "sampleCode", "sampleName", "model", "specification", "grade", "brand", "manufacturer", "structuralPart", "representQuantity", "sampleQuantity", "batchNumber", "supplyUnit", "arrivalDate", "samplingDate", "curingCondition", "age", "ext", "remark", "createdAt", "updatedAt"]
+    id: StrictStr = Field(description="样品 ID")
+    tenant_id: StrictStr = Field(description="租户 ID", alias="tenantId")
+    receipt_id: StrictStr = Field(description="所属接样单 ID（逻辑 FK → sample_receipts）", alias="receiptId")
+    sample_code: StrictStr = Field(description="样品编号（业务唯一标识，如 YP-2026-0001）", alias="sampleCode")
+    sample_name: Optional[StrictStr] = Field(default=None, description="样品名称", alias="sampleName")
+    model: Optional[StrictStr] = Field(default=None, description="型号（逻辑引用 M04 检测字典型号码表，不强制）")
+    specification: Optional[StrictStr] = Field(default=None, description="规格（逻辑引用 M04 规格码表）")
+    grade: Optional[StrictStr] = Field(default=None, description="等级（逻辑引用 M04 等级码表）")
+    brand: Optional[StrictStr] = Field(default=None, description="品牌（逻辑引用 M04 品牌码表）")
+    manufacturer: Optional[StrictStr] = Field(default=None, description="生产单位")
+    structural_part: Optional[StrictStr] = Field(default=None, description="结构部位", alias="structuralPart")
+    represent_quantity: Optional[StrictStr] = Field(default=None, description="代表数量（该样品代表的工程量，如 250 m³）", alias="representQuantity")
+    sample_quantity: Optional[StrictStr] = Field(default=None, description="样品数量", alias="sampleQuantity")
+    batch_number: Optional[StrictStr] = Field(default=None, description="批号", alias="batchNumber")
+    supply_unit: Optional[StrictStr] = Field(default=None, description="供应单位", alias="supplyUnit")
+    arrival_date: Optional[StrictStr] = Field(default=None, description="进场日期", alias="arrivalDate")
+    sampling_date: Optional[StrictStr] = Field(default=None, description="取样日期", alias="samplingDate")
+    ext: Dict[str, StrictStr] = Field(description="扩展属性（jsonb；报告名称级界面 ReportNameInterface 采集面落此）")
+    remark: Optional[StrictStr] = Field(default=None, description="备注")
+    created_at: StrictStr = Field(description="创建时间", alias="createdAt")
+    updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
+    __properties: ClassVar[List[str]] = ["id", "tenantId", "receiptId", "sampleCode", "sampleName", "model", "specification", "grade", "brand", "manufacturer", "structuralPart", "representQuantity", "sampleQuantity", "batchNumber", "supplyUnit", "arrivalDate", "samplingDate", "ext", "remark", "createdAt", "updatedAt"]
 
     model_config = {
         "populate_by_name": True,
@@ -122,8 +120,6 @@ class Sample(BaseModel):
             "supplyUnit": obj.get("supplyUnit"),
             "arrivalDate": obj.get("arrivalDate"),
             "samplingDate": obj.get("samplingDate"),
-            "curingCondition": obj.get("curingCondition"),
-            "age": obj.get("age"),
             "ext": obj.get("ext"),
             "remark": obj.get("remark"),
             "createdAt": obj.get("createdAt"),

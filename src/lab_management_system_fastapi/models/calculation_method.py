@@ -30,22 +30,20 @@ except ImportError:
 
 class CalculationMethod(BaseModel):
     """
-    CalculationMethod
+    检测对象 × 检测参数的计算方法（复合主键 inspectionObjectCode + inspectionParameterCode）
     """ # noqa: E501
-    inspection_object_code: StrictStr = Field(alias="inspectionObjectCode")
-    inspection_parameter_code: StrictStr = Field(alias="inspectionParameterCode")
-    testing_standard_code: Optional[StrictStr] = Field(default=None, alias="testingStandardCode")
-    report_name_code: Optional[StrictStr] = Field(default=None, alias="reportNameCode")
-    algorithm_type: CalculationAlgorithmType = Field(alias="algorithmType")
-    specimen_count: StrictInt = Field(alias="specimenCount")
-    formula: Optional[StrictStr] = None
-    conditions: Optional[StrictStr] = None
-    rounding_rule: Optional[StrictStr] = Field(default=None, alias="roundingRule")
-    remark: Optional[StrictStr] = None
-    sort_order: StrictInt = Field(alias="sortOrder")
-    created_at: StrictStr = Field(alias="createdAt")
-    updated_at: StrictStr = Field(alias="updatedAt")
-    __properties: ClassVar[List[str]] = ["inspectionObjectCode", "inspectionParameterCode", "testingStandardCode", "reportNameCode", "algorithmType", "specimenCount", "formula", "conditions", "roundingRule", "remark", "sortOrder", "createdAt", "updatedAt"]
+    inspection_object_code: StrictStr = Field(description="检测对象 code（复合主键之一）", alias="inspectionObjectCode")
+    inspection_parameter_code: StrictStr = Field(description="检测参数 code（复合主键之一）", alias="inspectionParameterCode")
+    testing_standard_code: Optional[StrictStr] = Field(default=None, description="检测依据标准 code（选行键之一，可空）", alias="testingStandardCode")
+    algorithm_type: CalculationAlgorithmType = Field(description="算法类型", alias="algorithmType")
+    formula: Optional[StrictStr] = Field(default=None, description="公式表达式（algorithmType=formula 时使用）")
+    conditions: Optional[StrictStr] = Field(default=None, description="适用条件（判定该计算方法是否命中的守卫表达式）")
+    rounding_rule: Optional[StrictStr] = Field(default=None, description="修约规则（展示/判定前的数值修约口径）", alias="roundingRule")
+    remark: Optional[StrictStr] = Field(default=None, description="备注")
+    sort_order: StrictInt = Field(description="排序号", alias="sortOrder")
+    created_at: StrictStr = Field(description="创建时间", alias="createdAt")
+    updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
+    __properties: ClassVar[List[str]] = ["inspectionObjectCode", "inspectionParameterCode", "testingStandardCode", "algorithmType", "formula", "conditions", "roundingRule", "remark", "sortOrder", "createdAt", "updatedAt"]
 
     model_config = {
         "populate_by_name": True,
@@ -99,9 +97,7 @@ class CalculationMethod(BaseModel):
             "inspectionObjectCode": obj.get("inspectionObjectCode"),
             "inspectionParameterCode": obj.get("inspectionParameterCode"),
             "testingStandardCode": obj.get("testingStandardCode"),
-            "reportNameCode": obj.get("reportNameCode"),
             "algorithmType": obj.get("algorithmType"),
-            "specimenCount": obj.get("specimenCount"),
             "formula": obj.get("formula"),
             "conditions": obj.get("conditions"),
             "roundingRule": obj.get("roundingRule"),

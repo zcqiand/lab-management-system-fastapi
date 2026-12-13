@@ -22,7 +22,6 @@ import json
 
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 from typing import Any, ClassVar, Dict, List, Optional
-from lab_management_system_fastapi.models.ext_field_def import ExtFieldDef
 try:
     from typing import Self
 except ImportError:
@@ -30,19 +29,18 @@ except ImportError:
 
 class InspectionReportName(BaseModel):
     """
-    InspectionReportName
+    报告名称（检测报告模板的字典条目，接样单 categoryCode 引用）
     """ # noqa: E501
-    code: StrictStr
-    name: StrictStr
-    full_name: Optional[StrictStr] = Field(default=None, alias="fullName")
-    template_path: Optional[StrictStr] = Field(default=None, alias="templatePath")
-    summary_name: Optional[StrictStr] = Field(default=None, alias="summaryName")
-    ext_fields: Optional[List[ExtFieldDef]] = Field(default=None, alias="extFields")
-    description: Optional[StrictStr] = None
-    sort_order: StrictInt = Field(alias="sortOrder")
-    created_at: StrictStr = Field(alias="createdAt")
-    updated_at: StrictStr = Field(alias="updatedAt")
-    __properties: ClassVar[List[str]] = ["code", "name", "fullName", "templatePath", "summaryName", "extFields", "description", "sortOrder", "createdAt", "updatedAt"]
+    code: StrictStr = Field(description="报告名称 code（主键）")
+    name: StrictStr = Field(description="报告名称简称")
+    full_name: Optional[StrictStr] = Field(default=None, description="报告全称", alias="fullName")
+    template_path: Optional[StrictStr] = Field(default=None, description="报告模板路径", alias="templatePath")
+    summary_name: Optional[StrictStr] = Field(default=None, description="汇总表用名称", alias="summaryName")
+    description: Optional[StrictStr] = Field(default=None, description="描述")
+    sort_order: StrictInt = Field(description="排序号", alias="sortOrder")
+    created_at: StrictStr = Field(description="创建时间", alias="createdAt")
+    updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
+    __properties: ClassVar[List[str]] = ["code", "name", "fullName", "templatePath", "summaryName", "description", "sortOrder", "createdAt", "updatedAt"]
 
     model_config = {
         "populate_by_name": True,
@@ -81,13 +79,6 @@ class InspectionReportName(BaseModel):
             },
             exclude_none=True,
         )
-        # override the default output from pydantic by calling `to_dict()` of each item in ext_fields (list)
-        _items = []
-        if self.ext_fields:
-            for _item in self.ext_fields:
-                if _item:
-                    _items.append(_item.to_dict())
-            _dict['extFields'] = _items
         return _dict
 
     @classmethod
@@ -105,7 +96,6 @@ class InspectionReportName(BaseModel):
             "fullName": obj.get("fullName"),
             "templatePath": obj.get("templatePath"),
             "summaryName": obj.get("summaryName"),
-            "extFields": [ExtFieldDef.from_dict(_item) for _item in obj.get("extFields")] if obj.get("extFields") is not None else None,
             "description": obj.get("description"),
             "sortOrder": obj.get("sortOrder"),
             "createdAt": obj.get("createdAt"),

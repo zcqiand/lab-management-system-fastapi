@@ -29,11 +29,11 @@ except ImportError:
 
 class SpecialtyObjectLink(BaseModel):
     """
-    SpecialtyObjectLink
+    专项↔项目关联行
     """ # noqa: E501
-    inspection_specialty_code: StrictStr = Field(alias="inspectionSpecialtyCode")
-    inspection_object_code: StrictStr = Field(alias="inspectionObjectCode")
-    remark: Optional[StrictStr] = None
+    inspection_specialty_code: StrictStr = Field(description="检测专项 code", alias="inspectionSpecialtyCode")
+    inspection_object_code: StrictStr = Field(description="检测项目 code", alias="inspectionObjectCode")
+    remark: Optional[StrictStr] = Field(default=None, description="备注")
     __properties: ClassVar[List[str]] = ["inspectionSpecialtyCode", "inspectionObjectCode", "remark"]
 
     model_config = {

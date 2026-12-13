@@ -28,7 +28,7 @@ except ImportError:
 
 class QualificationLevel(str, Enum):
     """
-    QualificationLevel
+    资质能力等级（项目-参数关联上标注）
     """
 
     """

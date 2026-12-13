@@ -30,18 +30,16 @@ except ImportError:
 
 class UpdateCalculationMethodRequest(BaseModel):
     """
-    UpdateCalculationMethodRequest
+    更新计算方法请求（主键两键不可改；仅传字段更新）
     """ # noqa: E501
     testing_standard_code: Optional[StrictStr] = Field(default=None, alias="testingStandardCode")
-    report_name_code: Optional[StrictStr] = Field(default=None, alias="reportNameCode")
     algorithm_type: Optional[CalculationAlgorithmType] = Field(default=None, alias="algorithmType")
-    specimen_count: Optional[StrictInt] = Field(default=None, alias="specimenCount")
     formula: Optional[StrictStr] = None
     conditions: Optional[StrictStr] = None
     rounding_rule: Optional[StrictStr] = Field(default=None, alias="roundingRule")
     remark: Optional[StrictStr] = None
     sort_order: Optional[StrictInt] = Field(default=None, alias="sortOrder")
-    __properties: ClassVar[List[str]] = ["testingStandardCode", "reportNameCode", "algorithmType", "specimenCount", "formula", "conditions", "roundingRule", "remark", "sortOrder"]
+    __properties: ClassVar[List[str]] = ["testingStandardCode", "algorithmType", "formula", "conditions", "roundingRule", "remark", "sortOrder"]
 
     model_config = {
         "populate_by_name": True,
@@ -93,9 +91,7 @@ class UpdateCalculationMethodRequest(BaseModel):
 
         _obj = cls.model_validate({
             "testingStandardCode": obj.get("testingStandardCode"),
-            "reportNameCode": obj.get("reportNameCode"),
             "algorithmType": obj.get("algorithmType"),
-            "specimenCount": obj.get("specimenCount"),
             "formula": obj.get("formula"),
             "conditions": obj.get("conditions"),
             "roundingRule": obj.get("roundingRule"),

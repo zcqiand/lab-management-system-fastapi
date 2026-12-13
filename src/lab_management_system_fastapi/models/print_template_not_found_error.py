@@ -20,27 +20,27 @@ import json
 
 
 
-from pydantic import BaseModel, ConfigDict, StrictBool, StrictStr
-from typing import Any, ClassVar, Dict, List, Optional
-from lab_management_system_fastapi.models.ext_field_def_source import ExtFieldDefSource
-from lab_management_system_fastapi.models.ext_field_def_type import ExtFieldDefType
+from pydantic import BaseModel, ConfigDict, StrictStr, field_validator
+from typing import Any, ClassVar, Dict, List
 try:
     from typing import Self
 except ImportError:
     from typing_extensions import Self
 
-class ExtFieldDef(BaseModel):
+class PrintTemplateNotFoundError(BaseModel):
     """
-    ExtFieldDef
+    未知模板码（render/schema 共用；404 锁形）。
     """ # noqa: E501
-    key: StrictStr
-    label: StrictStr
-    type: ExtFieldDefType
-    required: Optional[StrictBool] = None
-    options: Optional[List[StrictStr]] = None
-    tag: Optional[StrictStr] = None
-    source: Optional[ExtFieldDefSource] = None
-    __properties: ClassVar[List[str]] = ["key", "label", "type", "required", "options", "tag", "source"]
+    code: StrictStr
+    message: StrictStr
+    __properties: ClassVar[List[str]] = ["code", "message"]
+
+    @field_validator('code')
+    def code_validate_enum(cls, value):
+        """Validates the enum"""
+        if value not in ('TEMPLATE_NOT_FOUND',):
+            raise ValueError("must be one of enum values ('TEMPLATE_NOT_FOUND')")
+        return value
 
     model_config = {
         "populate_by_name": True,
@@ -60,7 +60,7 @@ class ExtFieldDef(BaseModel):
 
     @classmethod
     def from_json(cls, json_str: str) -> Self:
-        """Create an instance of ExtFieldDef from a JSON string"""
+        """Create an instance of PrintTemplateNotFoundError from a JSON string"""
         return cls.from_dict(json.loads(json_str))
 
     def to_dict(self) -> Dict[str, Any]:
@@ -83,7 +83,7 @@ class ExtFieldDef(BaseModel):
 
     @classmethod
     def from_dict(cls, obj: Dict) -> Self:
-        """Create an instance of ExtFieldDef from a dict"""
+        """Create an instance of PrintTemplateNotFoundError from a dict"""
         if obj is None:
             return None
 
@@ -91,13 +91,8 @@ class ExtFieldDef(BaseModel):
             return cls.model_validate(obj)
 
         _obj = cls.model_validate({
-            "key": obj.get("key"),
-            "label": obj.get("label"),
-            "type": obj.get("type"),
-            "required": obj.get("required"),
-            "options": obj.get("options"),
-            "tag": obj.get("tag"),
-            "source": obj.get("source")
+            "code": obj.get("code"),
+            "message": obj.get("message")
         })
         return _obj
 

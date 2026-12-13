@@ -29,17 +29,16 @@ except ImportError:
 
 class InspectionGrade(BaseModel):
     """
-    InspectionGrade
+    等级码表（M04 四码表之一）
     """ # noqa: E501
-    code: StrictStr
-    tenant_id: StrictStr = Field(alias="tenantId")
-    inspection_object_code: Optional[StrictStr] = Field(default=None, alias="inspectionObjectCode")
-    name: StrictStr
-    remark: Optional[StrictStr] = None
-    sort_order: StrictInt = Field(alias="sortOrder")
-    created_at: StrictStr = Field(alias="createdAt")
-    updated_at: StrictStr = Field(alias="updatedAt")
-    __properties: ClassVar[List[str]] = ["code", "tenantId", "inspectionObjectCode", "name", "remark", "sortOrder", "createdAt", "updatedAt"]
+    code: StrictStr = Field(description="等级 code（主键）")
+    inspection_object_code: Optional[StrictStr] = Field(default=None, description="归属检测对象 code（逻辑 FK → inspection_objects，不强制）", alias="inspectionObjectCode")
+    name: StrictStr = Field(description="等级名称")
+    remark: Optional[StrictStr] = Field(default=None, description="备注")
+    sort_order: StrictInt = Field(description="排序号", alias="sortOrder")
+    created_at: StrictStr = Field(description="创建时间", alias="createdAt")
+    updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
+    __properties: ClassVar[List[str]] = ["code", "inspectionObjectCode", "name", "remark", "sortOrder", "createdAt", "updatedAt"]
 
     model_config = {
         "populate_by_name": True,
@@ -91,7 +90,6 @@ class InspectionGrade(BaseModel):
 
         _obj = cls.model_validate({
             "code": obj.get("code"),
-            "tenantId": obj.get("tenantId"),
             "inspectionObjectCode": obj.get("inspectionObjectCode"),
             "name": obj.get("name"),
             "remark": obj.get("remark"),

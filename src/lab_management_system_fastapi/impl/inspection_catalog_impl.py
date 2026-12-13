@@ -5,10 +5,11 @@
 4 表（models=M04.F06 型号 / specs=F07 规格 / grades=F08 等级 / brands=F09 牌号）
 结构一致，springboot 合并在一个 service——本 impl 同样表驱动合并（_Family）。
 
-- tenant 收口：list 按 tenant 等值；update/delete 按 findByTenantIdAndCode 定位，
-  他人租户行 miss → 404（隔离）。tenant 来源复用批2 current_tenant_or_default。
-- create = JPA save() merge 镜像：手工 ID 实体 isNew=false → 撞 (tenant, code)
-  全字段覆盖（含 createdAt=now，批2 字典面实体 create 同款先例）。
+- 全局共享（2026-11-09 shared 六裁定 + shared 4d42191 四码表 tenantId 摘键，镜像
+  springboot CatalogService「list/create/update/delete 均不带 tenant」）：list 全量、
+  create/update/delete 全按 code 定位，miss → 404。
+- create = JPA save() merge 镜像：手工 ID 实体 isNew=false → 撞 code 全字段覆盖
+  （含 createdAt=now，批2 字典面实体 create 同款先例）。
 - update = applyUpdate 镜像：部分更新（None 跳过）+ updatedAt=now，无空载荷 400 特判。
 - delete：命中 → None（200 null 由组合根按 /api/catalog/ DELETE 前缀收口 204）。
 """
@@ -31,7 +32,6 @@ from lab_management_system_fastapi.entities import (
 from lab_management_system_fastapi.impl.context import get_context
 from lab_management_system_fastapi.impl.errors import NotFoundError
 from lab_management_system_fastapi.impl.inspection_support import (
-    current_tenant_or_default,
     keyword_hit,
     now_iso,
     require_login,
@@ -56,9 +56,9 @@ from lab_management_system_fastapi.models.inspection_spec import InspectionSpec
 
 
 def _brand_dto(row: Any) -> InspectionBrand:
+    # tenantId 已摘（shared 4d42191 四码表摘键）：DTO 恒不携带该键（springboot Mapper 同形状）
     return InspectionBrand(
         code=row.code,
-        tenantId=row.tenant_id,
         inspectionObjectCode=row.inspection_object_code,
         name=row.name,
         remark=row.remark,
@@ -71,7 +71,6 @@ def _brand_dto(row: Any) -> InspectionBrand:
 def _grade_dto(row: Any) -> InspectionGrade:
     return InspectionGrade(
         code=row.code,
-        tenantId=row.tenant_id,
         inspectionObjectCode=row.inspection_object_code,
         name=row.name,
         remark=row.remark,
@@ -84,7 +83,6 @@ def _grade_dto(row: Any) -> InspectionGrade:
 def _model_dto(row: Any) -> InspectionModel:
     return InspectionModel(
         code=row.code,
-        tenantId=row.tenant_id,
         inspectionObjectCode=row.inspection_object_code,
         name=row.name,
         remark=row.remark,
@@ -97,7 +95,6 @@ def _model_dto(row: Any) -> InspectionModel:
 def _spec_dto(row: Any) -> InspectionSpec:
     return InspectionSpec(
         code=row.code,
-        tenantId=row.tenant_id,
         inspectionObjectCode=row.inspection_object_code,
         name=row.name,
         remark=row.remark,
@@ -127,23 +124,16 @@ _SPECS = _Family(InspectionSpecs, CatalogListSpecs200Response, _spec_dto, "Spec"
 def _list_family(
     fam: _Family,
     ctx: Any,
-    claims: dict[str, object],
     page: int | None,
     page_size: int | None,
     inspection_object_code: str | None,
     keyword: str | None,
 ) -> Any:
-    """Repository filter JPQL 镜像：tenant 等值 +（objectCode 空串/缺失不过滤）
-    +（keyword 空串/缺失不过滤，非空 lower contains code/name），ORDER BY
+    """Repository filter JPQL 镜像：全局共享无 tenant 过滤 +（objectCode 空串/缺失
+    不过滤）+（keyword 空串/缺失不过滤，非空 lower contains code/name），ORDER BY
     sort_order, code；Page 包裹 page??1 / pageSize??size / total=size，items 恒全量。"""
-    tenant = current_tenant_or_default(ctx, claims)
     entity = fam.entity
-    rows = (
-        ctx.session.query(entity)
-        .filter(entity.tenant_id == tenant)
-        .order_by(entity.sort_order, entity.code)
-        .all()
-    )
+    rows = ctx.session.query(entity).order_by(entity.sort_order, entity.code).all()
     # n() 镜像：null→"" 恒不过滤（`'' OR 等值`）；非空等值。空串 falsy 一并覆盖。
     if inspection_object_code:
         rows = [r for r in rows if r.inspection_object_code == inspection_object_code]
@@ -157,9 +147,8 @@ def _list_family(
     )
 
 
-def _create_family(fam: _Family, ctx: Any, claims: dict[str, object], body: Any) -> Any:
-    """fromCreate 镜像 + save()=merge：撞 (tenant, code) 全字段覆盖含 createdAt。"""
-    tenant = current_tenant_or_default(ctx, claims)
+def _create_family(fam: _Family, ctx: Any, body: Any) -> Any:
+    """fromCreate 镜像 + save()=merge：撞 code 全字段覆盖含 createdAt。"""
     require_non_blank(code=body.code, name=body.name)
     session = ctx.session
     now = now_iso()
@@ -167,7 +156,6 @@ def _create_family(fam: _Family, ctx: Any, claims: dict[str, object], body: Any)
     if row is None:
         row = fam.entity(
             code=body.code,
-            tenant_id=tenant,
             inspection_object_code=body.inspection_object_code,
             name=body.name,
             remark=body.remark,
@@ -178,7 +166,6 @@ def _create_family(fam: _Family, ctx: Any, claims: dict[str, object], body: Any)
         session.add(row)
     else:
         # JPA save()=merge：手工 ID 实体全字段拷贝（含 createdAt=now 刷新）
-        row.tenant_id = tenant
         row.inspection_object_code = body.inspection_object_code
         row.name = body.name
         row.remark = body.remark
@@ -190,19 +177,18 @@ def _create_family(fam: _Family, ctx: Any, claims: dict[str, object], body: Any)
     return fam.dto(row)
 
 
-def _scoped_row(fam: _Family, ctx: Any, claims: dict[str, object], code: str) -> Any:
-    """findByTenantIdAndCode 镜像：他人租户行 miss → 404（隔离语义）。"""
-    tenant = current_tenant_or_default(ctx, claims)
+def _scoped_row(fam: _Family, ctx: Any, code: str) -> Any:
+    """findById 镜像：全局共享按 code 定位，miss → 404。"""
     row = ctx.session.get(fam.entity, (code,))
-    if row is None or row.tenant_id != tenant:
+    if row is None:
         raise NotFoundError(f"{fam.label} not found: {code}")
     return row
 
 
-def _update_family(fam: _Family, ctx: Any, claims: dict[str, object], code: str, body: Any) -> Any:
+def _update_family(fam: _Family, ctx: Any, code: str, body: Any) -> Any:
     """applyUpdate 镜像：部分更新（None 跳过）+ updatedAt=now；无空载荷 400 特判。"""
     require_login(ctx)
-    row = _scoped_row(fam, ctx, claims, code)
+    row = _scoped_row(fam, ctx, code)
     for name in ("inspection_object_code", "name", "remark", "sort_order"):
         value = getattr(body, name)
         if value is not None:
@@ -213,16 +199,16 @@ def _update_family(fam: _Family, ctx: Any, claims: dict[str, object], code: str,
     return fam.dto(row)
 
 
-def _delete_family(fam: _Family, ctx: Any, claims: dict[str, object], code: str) -> None:
+def _delete_family(fam: _Family, ctx: Any, code: str) -> None:
     """Service delete* 镜像：miss → 404；命中删除（FK RESTRICT 撞 500 双侧一致）。"""
     require_login(ctx)
-    row = _scoped_row(fam, ctx, claims, code)
+    row = _scoped_row(fam, ctx, code)
     ctx.session.delete(row)
     ctx.session.commit()
 
 
 class InspectionCatalogApiImpl(BaseInspectionCatalogApi):
-    """M04.F06-F09：码表 4 实体同构 CRUD（16 端点，tenant 收口）。"""
+    """M04.F06-F09：码表 4 实体同构 CRUD（16 端点，全局共享无 tenant 收口）。"""
 
     # ------------------------------------------------------------------
     # M04.F09 牌号码表（brands）
@@ -236,33 +222,31 @@ class InspectionCatalogApiImpl(BaseInspectionCatalogApi):
         keyword: str | None,
     ) -> CatalogListBrands200Response:
         ctx = get_context()
-        claims = require_login(ctx)
+        require_login(ctx)
         return cast(
             CatalogListBrands200Response,
-            _list_family(_BRANDS, ctx, claims, page, page_size, inspection_object_code, keyword),
+            _list_family(_BRANDS, ctx, page, page_size, inspection_object_code, keyword),
         )
 
     async def catalog_create_brand(self, create_catalog_entry_request: Any) -> InspectionBrand:
         ctx = get_context()
-        claims = require_login(ctx)
-        return cast(
-            InspectionBrand, _create_family(_BRANDS, ctx, claims, create_catalog_entry_request)
-        )
+        require_login(ctx)
+        return cast(InspectionBrand, _create_family(_BRANDS, ctx, create_catalog_entry_request))
 
     async def catalog_update_brand(
         self, code: str, update_catalog_entry_request: Any
     ) -> InspectionBrand:
         ctx = get_context()
-        claims = require_login(ctx)
+        require_login(ctx)
         return cast(
             InspectionBrand,
-            _update_family(_BRANDS, ctx, claims, code, update_catalog_entry_request),
+            _update_family(_BRANDS, ctx, code, update_catalog_entry_request),
         )
 
     async def catalog_delete_brand(self, code: str) -> None:
         ctx = get_context()
-        claims = require_login(ctx)
-        _delete_family(_BRANDS, ctx, claims, code)
+        require_login(ctx)
+        _delete_family(_BRANDS, ctx, code)
 
     # ------------------------------------------------------------------
     # M04.F08 等级码表（grades）
@@ -276,33 +260,31 @@ class InspectionCatalogApiImpl(BaseInspectionCatalogApi):
         keyword: str | None,
     ) -> CatalogListGrades200Response:
         ctx = get_context()
-        claims = require_login(ctx)
+        require_login(ctx)
         return cast(
             CatalogListGrades200Response,
-            _list_family(_GRADES, ctx, claims, page, page_size, inspection_object_code, keyword),
+            _list_family(_GRADES, ctx, page, page_size, inspection_object_code, keyword),
         )
 
     async def catalog_create_grade(self, create_catalog_entry_request: Any) -> InspectionGrade:
         ctx = get_context()
-        claims = require_login(ctx)
-        return cast(
-            InspectionGrade, _create_family(_GRADES, ctx, claims, create_catalog_entry_request)
-        )
+        require_login(ctx)
+        return cast(InspectionGrade, _create_family(_GRADES, ctx, create_catalog_entry_request))
 
     async def catalog_update_grade(
         self, code: str, update_catalog_entry_request: Any
     ) -> InspectionGrade:
         ctx = get_context()
-        claims = require_login(ctx)
+        require_login(ctx)
         return cast(
             InspectionGrade,
-            _update_family(_GRADES, ctx, claims, code, update_catalog_entry_request),
+            _update_family(_GRADES, ctx, code, update_catalog_entry_request),
         )
 
     async def catalog_delete_grade(self, code: str) -> None:
         ctx = get_context()
-        claims = require_login(ctx)
-        _delete_family(_GRADES, ctx, claims, code)
+        require_login(ctx)
+        _delete_family(_GRADES, ctx, code)
 
     # ------------------------------------------------------------------
     # M04.F06 型号码表（models）
@@ -316,33 +298,31 @@ class InspectionCatalogApiImpl(BaseInspectionCatalogApi):
         keyword: str | None,
     ) -> CatalogListModels200Response:
         ctx = get_context()
-        claims = require_login(ctx)
+        require_login(ctx)
         return cast(
             CatalogListModels200Response,
-            _list_family(_MODELS, ctx, claims, page, page_size, inspection_object_code, keyword),
+            _list_family(_MODELS, ctx, page, page_size, inspection_object_code, keyword),
         )
 
     async def catalog_create_model(self, create_catalog_entry_request: Any) -> InspectionModel:
         ctx = get_context()
-        claims = require_login(ctx)
-        return cast(
-            InspectionModel, _create_family(_MODELS, ctx, claims, create_catalog_entry_request)
-        )
+        require_login(ctx)
+        return cast(InspectionModel, _create_family(_MODELS, ctx, create_catalog_entry_request))
 
     async def catalog_update_model(
         self, code: str, update_catalog_entry_request: Any
     ) -> InspectionModel:
         ctx = get_context()
-        claims = require_login(ctx)
+        require_login(ctx)
         return cast(
             InspectionModel,
-            _update_family(_MODELS, ctx, claims, code, update_catalog_entry_request),
+            _update_family(_MODELS, ctx, code, update_catalog_entry_request),
         )
 
     async def catalog_delete_model(self, code: str) -> None:
         ctx = get_context()
-        claims = require_login(ctx)
-        _delete_family(_MODELS, ctx, claims, code)
+        require_login(ctx)
+        _delete_family(_MODELS, ctx, code)
 
     # ------------------------------------------------------------------
     # M04.F07 规格码表（specs）
@@ -356,30 +336,28 @@ class InspectionCatalogApiImpl(BaseInspectionCatalogApi):
         keyword: str | None,
     ) -> CatalogListSpecs200Response:
         ctx = get_context()
-        claims = require_login(ctx)
+        require_login(ctx)
         return cast(
             CatalogListSpecs200Response,
-            _list_family(_SPECS, ctx, claims, page, page_size, inspection_object_code, keyword),
+            _list_family(_SPECS, ctx, page, page_size, inspection_object_code, keyword),
         )
 
     async def catalog_create_spec(self, create_catalog_entry_request: Any) -> InspectionSpec:
         ctx = get_context()
-        claims = require_login(ctx)
-        return cast(
-            InspectionSpec, _create_family(_SPECS, ctx, claims, create_catalog_entry_request)
-        )
+        require_login(ctx)
+        return cast(InspectionSpec, _create_family(_SPECS, ctx, create_catalog_entry_request))
 
     async def catalog_update_spec(
         self, code: str, update_catalog_entry_request: Any
     ) -> InspectionSpec:
         ctx = get_context()
-        claims = require_login(ctx)
+        require_login(ctx)
         return cast(
             InspectionSpec,
-            _update_family(_SPECS, ctx, claims, code, update_catalog_entry_request),
+            _update_family(_SPECS, ctx, code, update_catalog_entry_request),
         )
 
     async def catalog_delete_spec(self, code: str) -> None:
         ctx = get_context()
-        claims = require_login(ctx)
-        _delete_family(_SPECS, ctx, claims, code)
+        require_login(ctx)
+        _delete_family(_SPECS, ctx, code)

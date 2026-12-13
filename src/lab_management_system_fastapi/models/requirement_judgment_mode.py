@@ -28,7 +28,7 @@ except ImportError:
 
 class RequirementJudgmentMode(str, Enum):
     """
-    RequirementJudgmentMode
+    判定模式
     """
 
     """

@@ -29,11 +29,11 @@ except ImportError:
 
 class AssignTaskRequest(BaseModel):
     """
-    AssignTaskRequest
+    任务分配请求（分配/改派检测负责人）
     """ # noqa: E501
-    assignee_id: Optional[StrictStr] = Field(default=None, alias="assigneeId")
-    assignee_name: Optional[StrictStr] = Field(default=None, alias="assigneeName")
-    planned_test_date: Optional[StrictStr] = Field(default=None, alias="plannedTestDate")
+    assignee_id: Optional[StrictStr] = Field(default=None, description="负责人 ID", alias="assigneeId")
+    assignee_name: Optional[StrictStr] = Field(default=None, description="负责人姓名", alias="assigneeName")
+    planned_test_date: Optional[StrictStr] = Field(default=None, description="计划检测日期", alias="plannedTestDate")
     __properties: ClassVar[List[str]] = ["assigneeId", "assigneeName", "plannedTestDate"]
 
     model_config = {

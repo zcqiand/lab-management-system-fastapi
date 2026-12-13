@@ -1,8 +1,9 @@
-"""批2 报告名称 red-first（M06.F07）：CRUD + get + extFields jsonb 模板 + 三关联家族。
+"""批2 报告名称 red-first（M06.F07）：CRUD + get + 三关联家族。
 
 镜像 lab-springboot InspectionReportNameService / InspectionJunctionService：
 14 端点；standard 关联带 role（键部件）；junction save()=upsert 覆盖载荷含
 None、unlink 幂等 204、list Page 包裹固定 page=1/pageSize=size。
+ext_fields 已随契约摘除（DTO 不携带、Entity 列已删，镜像 springboot Mapper 注）。
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ def _auth(_client: TestClient, token: str) -> dict[str, str]:
 
 
 # ---------------------------------------------------------------------------
-# M06.F07.I01 CRUD + extFields
+# M06.F07.I01 CRUD
 # ---------------------------------------------------------------------------
 
 
@@ -35,30 +36,21 @@ def test_list_page_and_keyword(db_client: TestClient, bearer: str) -> None:
 
 
 @pytest.mark.fn("M06.F07.I01")
-def test_get_and_ext_fields_roundtrip(db_client: TestClient, bearer: str) -> None:
+def test_get_report_name(db_client: TestClient, bearer: str) -> None:
     headers = _auth(db_client, bearer)
     resp = db_client.get("/api/report-names/RN-01", headers=headers)
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["fullName"] == "检测报告（2026）抗字第0001号"
-    ext = body["extFields"]
-    assert ext is not None and len(ext) == 2
-    assert ext[0] == {
-        "key": "castDate",
-        "label": "浇筑日期",
-        "type": "date",
-        "required": True,
-        # options/tag 为 null：NON_NULL 镜像递归剔嵌套 null 键，不落 JSON
-        "source": "sample",
-    }
-    assert ext[1]["options"] == ["C25", "C30", "C35"]
     assert body["templatePath"] == "templates/compression.docx"
+    # ext_fields 已随契约摘除：DTO 恒不携带该键（springboot Mapper 同形状）
+    assert "extFields" not in body
     resp = db_client.get("/api/report-names/MISS", headers=headers)
     assert resp.status_code == 404
 
 
 @pytest.mark.fn("M06.F07.I01")
-def test_create_defaults_and_ext_fields_payload(db_client: TestClient, bearer: str) -> None:
+def test_create_defaults_payload(db_client: TestClient, bearer: str) -> None:
     headers = _auth(db_client, bearer)
     resp = db_client.post(
         "/api/report-names",
@@ -68,49 +60,18 @@ def test_create_defaults_and_ext_fields_payload(db_client: TestClient, bearer: s
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["sortOrder"] == 0
-    assert "extFields" not in body  # NON_NULL 镜像
+    assert "extFields" not in body  # 契约摘键 + NON_NULL 镜像
+    # 载荷携带已摘键字段被忽略（pydantic 默认忽略 extra）
     resp = db_client.post(
         "/api/report-names",
-        json={
-            "code": "RN-98",
-            "name": "钢筋报告",
-            "extFields": [
-                {
-                    "key": "diameter",
-                    "label": "直径",
-                    "type": "text",
-                    "required": True,
-                    "options": None,
-                    "tag": None,
-                    "source": "sample",
-                },
-                {
-                    "key": "count",
-                    "label": "数量",
-                    "type": "number",
-                    "required": False,
-                    "options": None,
-                    "tag": "aux",
-                    "source": "receipt",
-                },
-                {
-                    "key": "grade",
-                    "label": "等级",
-                    "type": "select",
-                    "required": True,
-                    "options": ["HRB400", "HRB500"],
-                    "tag": None,
-                    "source": None,
-                },
-            ],
-        },
+        json={"code": "RN-98", "name": "钢筋报告", "extFields": [{"key": "diameter"}]},
         headers=headers,
     )
     assert resp.status_code == 200
-    assert len(resp.json()["extFields"]) == 3  # jsonb 直转 roundtrip
+    assert "extFields" not in resp.json()
     resp = db_client.get("/api/report-names/RN-98", headers=headers)
     assert resp.status_code == 200
-    assert resp.json()["extFields"][1]["source"] == "receipt"
+    assert "extFields" not in resp.json()
 
 
 @pytest.mark.fn("M06.F07.I01")
@@ -125,7 +86,6 @@ def test_update_partial_and_missing_404(db_client: TestClient, bearer: str) -> N
     body = resp.json()
     assert body["summaryName"] == "抗拔汇总"
     assert body["name"] == "锚杆抗拔检测报告"  # 部分更新
-    assert body["extFields"] == []  # 种子值不动
     resp = db_client.put("/api/report-names/MISS", json={"name": "x"}, headers=headers)
     assert resp.status_code == 404
 

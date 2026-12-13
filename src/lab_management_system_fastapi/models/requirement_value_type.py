@@ -28,7 +28,7 @@ except ImportError:
 
 class RequirementValueType(str, Enum):
     """
-    RequirementValueType
+    技术要求值类型
     """
 
     """
