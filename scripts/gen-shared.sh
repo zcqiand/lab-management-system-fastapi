@@ -24,11 +24,18 @@ ZONE_ARGS=(-- "src/$PKG/apis" "src/$PKG/models" "src/$PKG/security_api.py")
 echo "[gen-shared] step 1/4 — shared 仓 emit:openapi（TypeSpec SSOT 单 emit）"
 (cd "$SHARED_DIR" && npm run emit:openapi)
 
+echo "[gen-shared] step 1.5/4 — drop 过滤 M06/M04（REQ-2026-044 批④ ADR-0062：gen 面维持批②摘面形状）"
+M06_TAGS="calc,calculation-methods,inspection-catalog,inspection-dictionary,report-name-interfaces,param-interfaces,report-names,technical-requirements"
+FILTERED="_work/gen/openapi.yaml"
+mkdir -p _work/gen
+python "$SHARED_DIR/scripts/codegen/filter-openapi.py" \
+  "$SHARED_DIR/generated/openapi/openapi.yaml" "$FILTERED" --drop-tags "$M06_TAGS"
+
 echo "[gen-shared] step 2/4 — openapi-generator python-fastapi（7.24.0，openapitools.json 钉版）"
 rm -rf "$GEN_TMP"
 npx --yes @openapitools/openapi-generator-cli generate \
   -g python-fastapi \
-  -i "$SHARED_DIR/generated/openapi/openapi.yaml" \
+  -i "$FILTERED" \
   -o "$GEN_TMP" \
   --additional-properties=hideGenerationTimestamp=true,packageName=$PKG
 
