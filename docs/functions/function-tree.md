@@ -144,10 +144,10 @@ FastAPI 后端 —— 与 springboot / aspnetcore / rails 后端同构的家族�
 
 | 子项 ID | 名称 | 归属功能 | 状态 |
 |---|---|---|---|
-| M04.F06.I01 | 型号码表 CRUD（list 按检测专项+keyword 过滤 + tenant 收口 + 默认值 + 部分更新 + 404） | M04.F06 | 已上线 |
-| M04.F07.I01 | 规格码表 CRUD（同构） | M04.F07 | 已上线 |
-| M04.F08.I01 | 等级码表 CRUD（同构） | M04.F08 | 已上线 |
-| M04.F09.I01 | 牌号码表 CRUD（同构） | M04.F09 | 已上线 |
+| M04.F06.I01 | 型号码表 CRUD（list 按检测专项+keyword 过滤 + tenant 收口 + 默认值 + 部分更新 + 404）；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M04.F06 | 已废弃 |
+| M04.F07.I01 | 规格码表 CRUD（同构）；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M04.F07 | 已废弃 |
+| M04.F08.I01 | 等级码表 CRUD（同构）；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M04.F08 | 已废弃 |
+| M04.F09.I01 | 牌号码表 CRUD（同构）；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M04.F09 | 已废弃 |
 
 ## M05 数据统计
 
@@ -181,19 +181,19 @@ FastAPI 后端 —— 与 springboot / aspnetcore / rails 后端同构的家族�
 
 | 子项 ID | 名称 | 归属功能 | 状态 |
 |---|---|---|---|
-| M06.F01.I01 | 检测专项 CRUD（list Page 包裹 + keyword 过滤 + 默认值 + 部分更新 + 404） | M06.F01 | 已上线 |
-| M06.F02.I01 | 检测项目 CRUD | M06.F02 | 已上线 |
-| M06.F02.I02 | 专项↔项目 + 项目↔参数关联（link upsert / unlink 幂等 / list 过滤） | M06.F02 | 已上线 |
-| M06.F03.I01 | 检测参数 CRUD（aliases jsonb + sourceType 过滤） | M06.F03 | 已上线 |
-| M06.F03.I02 | 标准↔参数关联 | M06.F03 | 已上线 |
-| M06.F04.I01 | 检测标准 CRUD（status 过滤 active/superseded/draft） | M06.F04 | 已上线 |
-| M06.F04.I02 | 项目↔标准关联（role 维度） | M06.F04 | 已上线 |
-| M06.F05.I01 | 计算方法复合主键 CRUD + 双键过滤 | M06.F05 | 已上线 |
-| M06.F06.I01 | 技术要求三键 CRUD + 四维过滤 + tenant 收口 | M06.F06 | 已上线 |
-| M06.F07.I01 | 报告名称 CRUD + extFields jsonb 模板 | M06.F07 | 已上线 |
-| M06.F07.I02 | 报告名称三关联家族（项目/参数/标准，standard 带 role） | M06.F07 | 已上线 |
-| M06.F08.I01 | 参数界面 CRUD + config jsonb | M06.F08 | 已上线 |
-| M06.F08.I02 | 参数↔界面 link（link 行 config jsonb） | M06.F08 | 已上线 |
+| M06.F01.I01 | 检测专项 CRUD（list Page 包裹 + keyword 过滤 + 默认值 + 部分更新 + 404）；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M06.F01 | 已废弃 |
+| M06.F02.I01 | 检测项目 CRUD；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M06.F02 | 已废弃 |
+| M06.F02.I02 | 专项↔项目 + 项目↔参数关联（link upsert / unlink 幂等 / list 过滤）；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M06.F02 | 已废弃 |
+| M06.F03.I01 | 检测参数 CRUD（aliases jsonb + sourceType 过滤）；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M06.F03 | 已废弃 |
+| M06.F03.I02 | 标准↔参数关联；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M06.F03 | 已废弃 |
+| M06.F04.I01 | 检测标准 CRUD（status 过滤 active/superseded/draft）；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M06.F04 | 已废弃 |
+| M06.F04.I02 | 项目↔标准关联（role 维度）；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M06.F04 | 已废弃 |
+| M06.F05.I01 | 计算方法复合主键 CRUD + 双键过滤；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M06.F05 | 已废弃 |
+| M06.F06.I01 | 技术要求三键 CRUD + 四维过滤 + tenant 收口；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M06.F06 | 已废弃 |
+| M06.F07.I01 | 报告名称 CRUD + extFields jsonb 模板；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M06.F07 | 已废弃 |
+| M06.F07.I02 | 报告名称三关联家族（项目/参数/标准，standard 带 role）；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M06.F07 | 已废弃 |
+| M06.F08.I01 | 参数界面 CRUD + config jsonb；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M06.F08 | 已废弃 |
+| M06.F08.I02 | 参数↔界面 link（link 行 config jsonb）；2026-12-14 标记 已废弃（ADR-0061 人裁：M06/M04 收敛 rules 仓，REQ-2026-044 批② 本仓 route 面摘除，前端直连 rules） | M06.F08 | 已废弃 |
 
 ---
 
