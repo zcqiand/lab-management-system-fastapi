@@ -4,6 +4,7 @@
 
 历史版本（tag 底账，明细见 git log）：
 
+- `v0.1.9-20261217`（2026-12-17）— fix+refactor: contract-baseline 接线 + CT 双闸解堵（timestamptz×StrictStr + 幻影列 42703）+ entities 真库 regen 收口（挂账 5.146①）
 - `v0.1.4-20261011`（2026-10-11）— chore(retire): LAB_AUTH_DEV_PASSWORD 退役——原生登录代理 saas IdP (REQ-2026-023)
 - `v0.1.3-20261006`（2026-10-06）— chore(env): 补 .env.example/.env.test 两件套——5.104 L0.5 三件套对齐
 - `v0.1.2-20261002`（2026-10-02）— fix(deploy): httpx 升进主依赖——v0.1.1 首航第二例传递缺口
