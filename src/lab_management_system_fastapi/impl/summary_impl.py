@@ -45,6 +45,7 @@ from lab_management_system_fastapi.entities import (
 from lab_management_system_fastapi.impl.context import get_context
 from lab_management_system_fastapi.impl.inspection_support import (
     current_tenant_or_default,
+    db_ts_utc,
     require_login,
 )
 from lab_management_system_fastapi.models.dashboard_stats import DashboardStats
@@ -187,7 +188,7 @@ class SummaryApiImpl(BaseSummaryApi):
         today_test_count = sum(
             1
             for r in receipts
-            if (r.created_at or "").startswith(today_utc)
+            if db_ts_utc(r.created_at).startswith(today_utc)
             or (r.test_start_date or "").startswith(today_local)
         )
 

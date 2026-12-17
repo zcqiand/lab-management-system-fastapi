@@ -24,6 +24,7 @@ from lab_management_system_fastapi.impl.context import get_context
 from lab_management_system_fastapi.impl.errors import NotFoundError
 from lab_management_system_fastapi.impl.inspection_support import (
     current_tenant_or_default,
+    db_ts_iso,
     now_iso,
     require_login,
 )
@@ -54,8 +55,8 @@ def _sample_dto(row: Any) -> Sample:
         samplingDate=row.sampling_date,
         ext=row.ext if isinstance(row.ext, dict) else {},
         remark=row.remark,
-        createdAt=row.created_at,
-        updatedAt=row.updated_at,
+        createdAt=db_ts_iso(row.created_at),
+        updatedAt=db_ts_iso(row.updated_at),
     )
 
 

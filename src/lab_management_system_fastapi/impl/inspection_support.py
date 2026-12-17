@@ -26,6 +26,24 @@ def now_iso() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def db_ts_iso(value: str | datetime) -> str:
+    """真库 timestamptz 列 DBAPI 回 datetime，DTO StrictStr 校验炸（CT 500 根因，
+    REQ-2026-046 双闸解堵）——datetime → ISO 字符串；str 原样透传
+    （entities scratch TEXT 世界兼容）。"""
+    if isinstance(value, datetime):
+        return value.isoformat()
+    return value
+
+
+def db_ts_utc(value: str | datetime | None) -> str:
+    """summary todayTestCount 日期窗比较用：datetime → UTC ISO 字符串（真库
+    timestamptz 按 server TZ 带偏移回值，先归 UTC 再取日期）；str 原样透传、
+    None → 空串（「created_at 存 UTC ISO 配 UTC 今日」原语义保持）。"""
+    if isinstance(value, datetime):
+        return value.astimezone(UTC).isoformat()
+    return str(value or "")
+
+
 def require_login(ctx: RequestContext) -> dict[str, object]:
     """逐端点显式挂 require_bearer（批1 先例：无全局兜底）。"""
     return require_bearer(ctx, ctx.request.app.state.jwt)
