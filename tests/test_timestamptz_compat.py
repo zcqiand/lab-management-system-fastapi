@@ -168,17 +168,27 @@ _ENTITIES_TABLES = (
 
 @pytest.fixture()
 def tz_client(db_client: TestClient) -> Iterator[TestClient]:
-    """把 scratch 四张业务表换成真库形状（timestamptz），收工还原 entities 形状。"""
+    """把 scratch 四张业务表换成真库形状（timestamptz），收工还原 entities 形状。
+
+    同时把 inspection_report_names.ext_fields 摘掉（真库无此列，entities 幻影列
+    ——summary 预载全实体 SELECT 即 42703；CT attempt-2 残红根因），收工补回。
+    """
     engine = db_client.app.state.engine
     with engine.begin() as conn:
         for t in _TZ_TABLES:
             conn.execute(sa_text(f'DROP TABLE IF EXISTS "{t}" CASCADE'))
         for ddl in _DDL:
             conn.execute(sa_text(ddl))
+        conn.execute(
+            sa_text("ALTER TABLE inspection_report_names DROP COLUMN IF EXISTS ext_fields")
+        )
     yield db_client
     with engine.begin() as conn:
         for t in _TZ_TABLES:
             conn.execute(sa_text(f'DROP TABLE IF EXISTS "{t}" CASCADE'))
+        conn.execute(
+            sa_text("ALTER TABLE inspection_report_names ADD COLUMN IF NOT EXISTS ext_fields jsonb")
+        )
     Base.metadata.create_all(engine, tables=list(_ENTITIES_TABLES))
 
 

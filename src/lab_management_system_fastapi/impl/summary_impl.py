@@ -192,10 +192,14 @@ class SummaryApiImpl(BaseSummaryApi):
             or (r.test_start_date or "").startswith(today_local)
         )
 
-        # 码表全量预载：springboot findAll 镜像（无 tenant 过滤，同款语义）
+        # 码表全量预载：springboot findAll 镜像（无 tenant 过滤，同款语义）。
+        # 窄投影（code, summary_name）：entities 幻影列 ext_fields（真库无此列，
+        # DB-First 漂移）会随全实体 SELECT 炸 42703——CT attempt-2 残红根因。
         summary_name_by_code: dict[str, str] = {}
-        for rn in ctx.session.query(InspectionReportNames).all():
-            summary_name_by_code[rn.code] = rn.summary_name or ""
+        for code, summary_name in ctx.session.query(
+            InspectionReportNames.code, InspectionReportNames.summary_name
+        ):
+            summary_name_by_code[code] = summary_name or ""
 
         mat_total: dict[str, int] = {"concrete": 0, "rebar": 0, "sand": 0}
         mat_pass: dict[str, int] = {"concrete": 0, "rebar": 0, "sand": 0}
