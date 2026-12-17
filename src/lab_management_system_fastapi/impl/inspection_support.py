@@ -26,6 +26,14 @@ def now_iso() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def db_now_utc() -> datetime:
+    """2026-12-17 entities regen 收口：timestamptz 列实体现标 DateTime(True)
+    （datetime.datetime），写入须 datetime 对象（str 赋值 mypy L3 红）；列
+    server_default now() 兜 created_at 缺省，显式写口（updated_at touch、
+    新建行 created_at/updated_at）一律 UTC now。"""
+    return datetime.now(UTC)
+
+
 def db_ts_iso(value: str | datetime) -> str:
     """真库 timestamptz 列 DBAPI 回 datetime，DTO StrictStr 校验炸（CT 500 根因，
     REQ-2026-046 双闸解堵）——datetime → ISO 字符串；str 原样透传

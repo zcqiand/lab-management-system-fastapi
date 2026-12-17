@@ -193,8 +193,9 @@ class SummaryApiImpl(BaseSummaryApi):
         )
 
         # 码表全量预载：springboot findAll 镜像（无 tenant 过滤，同款语义）。
-        # 窄投影（code, summary_name）：entities 幻影列 ext_fields（真库无此列，
-        # DB-First 漂移）会随全实体 SELECT 炸 42703——CT attempt-2 残红根因。
+        # 窄投影（code, summary_name）：N+1 禁止回退。历史注记：entities 曾有幻影列
+        # ext_fields（真库无此列，DB-First 漂移）随全实体 SELECT 炸 42703，逼出本窄投影；
+        # 2026-12-17 regen 收口后幻影列已亡，窄投影作为正确形状保留。
         summary_name_by_code: dict[str, str] = {}
         for code, summary_name in ctx.session.query(
             InspectionReportNames.code, InspectionReportNames.summary_name

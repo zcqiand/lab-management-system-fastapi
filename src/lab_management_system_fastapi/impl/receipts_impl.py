@@ -33,6 +33,7 @@ from lab_management_system_fastapi.impl.context import get_context
 from lab_management_system_fastapi.impl.errors import BadRequestError, NotFoundError
 from lab_management_system_fastapi.impl.inspection_support import (
     current_tenant_or_default,
+    db_now_utc,
     db_ts_iso,
     now_iso,
     require_login,
@@ -281,7 +282,7 @@ class ReceiptsApiImpl(BaseReceiptsApi):
         contract = ctx.session.get(Contracts, body.contract_id)
         if contract is None or contract.tenant_id != tenant:
             raise NotFoundError(f"Contract not found: {body.contract_id}")
-        now = now_iso()
+        now = db_now_utc()
         row = SampleReceipts(
             id=f"R-{uuid4()}",
             tenant_id=tenant,
@@ -343,7 +344,7 @@ class ReceiptsApiImpl(BaseReceiptsApi):
             value = getattr(body, name)
             if value is not None:
                 setattr(row, name, value)
-        row.updated_at = now_iso()
+        row.updated_at = db_now_utc()
         ctx.session.commit()
         ctx.session.refresh(row)
         return _receipt_dto(row)
@@ -436,7 +437,7 @@ class ReceiptsApiImpl(BaseReceiptsApi):
                 reason,
             )
             row.last_submitted_by = body.operator  # submit 写 lastSubmittedBy
-            row.updated_at = now_iso()
+            row.updated_at = db_now_utc()
             ctx.session.commit()
             ctx.session.refresh(row)
             out.append(_ok(id_, FlowStatus.ARCHIVED))
@@ -477,7 +478,7 @@ class ReceiptsApiImpl(BaseReceiptsApi):
                 FlowStatus.TASK_ASSIGNMENT.value,
                 "M03.F02 任务分配",
             )
-        row.updated_at = now_iso()
+        row.updated_at = db_now_utc()
         ctx.session.commit()
         ctx.session.refresh(row)
         return _receipt_dto(row)
@@ -522,7 +523,7 @@ class ReceiptsApiImpl(BaseReceiptsApi):
                 target.value,
                 body.reason,
             )
-            row.updated_at = now_iso()
+            row.updated_at = db_now_utc()
             ctx.session.commit()
             ctx.session.refresh(row)
             out.append(_ok(id_, target))
