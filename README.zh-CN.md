@@ -101,6 +101,17 @@ PYTHONPATH=src uvicorn lab_management_system_fastapi.app:app --port 5207   # 本
 | 31 | 性能与并发 | — |
 | 33 | CI 与代码质量 | — |
 | 34 | 从 REST 到 MCP 的迁移方法论 | `src/lab_management_system_fastapi/apis/receipts_api.py` + `src/lab_management_system_fastapi/apis/samples_api.py` + `src/lab_management_system_fastapi/apis/summary_api.py` |
+
+### 书三《RAG 从入门到项目实践》（卷三—卷五）
+
+- 书稿定位：xr-know-028，第 14、15、26 章正文代码块挂本仓 `source=` 锚点
+- 配套版本：`v0.1.6-20261210`（registry 冻结 tag，代码以此为准）
+
+| 章 | 章题 | 对应源文件 |
+| :--- | :--- | :--- |
+| 14 | lab 案例一：实验室管理系统的规程问答 | — |
+| 15 | lab 案例二：结构化与非结构化混合检索 | `src/lab_management_system_fastapi/impl/config.py` + `src/lab_management_system_fastapi/impl/context.py` + `src/lab_management_system_fastapi/impl/errors.py` + `src/lab_management_system_fastapi/impl/receipts_impl.py` + `src/lab_management_system_fastapi/impl/test_records_impl.py` + `src/lab_management_system_fastapi/apis/receipts_api.py` + `src/lab_management_system_fastapi/apis/receipts_api_base.py` + `src/lab_management_system_fastapi/apis/samples_api.py` + `src/lab_management_system_fastapi/apis/samples_api_base.py` + `src/lab_management_system_fastapi/apis/test_records_api.py` + `src/lab_management_system_fastapi/apis/test_records_api_base.py` + `src/lab_management_system_fastapi/models/create_sample_receipt_request.py` + `src/lab_management_system_fastapi/models/create_sample_request.py` + `src/lab_management_system_fastapi/models/create_test_record_request.py` + `src/lab_management_system_fastapi/models/receipt_result.py` + `src/lab_management_system_fastapi/models/receipts_list_receipts200_response.py` + `src/lab_management_system_fastapi/models/sample.py` + `src/lab_management_system_fastapi/models/sample_receipt.py` + `src/lab_management_system_fastapi/models/samples_list_samples200_response.py` + `src/lab_management_system_fastapi/models/test_record.py` + `src/lab_management_system_fastapi/models/test_records_list_test_records200_response.py` + `src/lab_management_system_fastapi/models/test_records_set_verdict_request.py` + `src/lab_management_system_fastapi/models/update_sample_ext_request.py` + `src/lab_management_system_fastapi/models/update_sample_receipt_request.py` + `src/lab_management_system_fastapi/models/update_sample_request.py` + `src/lab_management_system_fastapi/models/update_test_record_request.py` + `tests/test_contracts_receipts.py` + `tests/test_flow_test_records.py` |
+| 26 | 评测回归门禁：让每次改动都可对照 | — |
 ## 快速链接
 
 - [CLAUDE.md](CLAUDE.md) — 开发约定与编码规范
