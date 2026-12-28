@@ -15,6 +15,20 @@ from lab_management_system_fastapi.models.my_tenant import MyTenant
 
 _TTL = timedelta(minutes=30)
 
+# lab 家族在 saas 注册的 appCode（seeds apps.json，AuthService.LAB_APP_CODE 镜像）
+# + B 案 en 孪生键（2026-12-29 菜单 i18n 镜像波，正典=lab-nextjs menu-snapshot.ts）
+LAB_APP_CODE = "lab-management"
+LAB_APP_CODE_EN = "lab-management-en"
+
+
+def app_code_for_locale(locale: str | None) -> str:
+    """locale → 快照键：en/en- 前缀（大小写不敏感）→ en 孪生键；其余含 None/空串/乱值 → base。"""
+    norm = (locale or "").strip().lower()
+    if norm == "en" or norm.startswith("en-"):
+        return LAB_APP_CODE_EN
+    return LAB_APP_CODE
+
+
 # group 类型节点缺省 icon（与静态 demo 菜单 icon 风格对齐，SaasMenuMapper 常量镜像）
 DEFAULT_GROUP_ICON = "resource"
 DEFAULT_PAGE_ICON = "file"
@@ -53,26 +67,34 @@ def _map_node(src: SaasMenuNode) -> MenuNode:
 
 
 class MenuSnapshotCache:
-    """per-user 已映射菜单树快照（miss → /menus 503 MENUS_UNAVAILABLE，demo 兜底已删口径）。"""
+    """per-user 双树菜单快照（B 案：Record<appCode, tree>，base + en 孪生键都落；
+    快照键缺失 = miss → 503 MENUS_UNAVAILABLE，不跨键 fallback——demo 兜底已删口径）。
+
+    B 案镜像波（2026-12-29，正典=lab-nextjs menu-snapshot.ts）：put 收
+    Record<appCode, tree>；saas 侧缺键由调用方如实存空树（as-hit），本类不补键。
+    """
 
     def __init__(self, ttl: timedelta = _TTL) -> None:
         self._ttl = ttl
-        self._snapshots: dict[str, tuple[list[MenuNode], datetime]] = {}
+        self._snapshots: dict[str, tuple[dict[str, list[MenuNode]], datetime]] = {}
 
-    def put(self, user_id: str, menus: list[MenuNode]) -> None:
-        self._snapshots[user_id] = (list(menus), _now() + self._ttl)
+    def put(self, user_id: str, menus_by_app_code: dict[str, list[MenuNode]]) -> None:
+        self._snapshots[user_id] = (
+            {k: list(v) for k, v in menus_by_app_code.items()},
+            _now() + self._ttl,
+        )
 
-    def get(self, user_id: str | None) -> list[MenuNode] | None:
+    def get(self, user_id: str | None, app_code: str) -> list[MenuNode] | None:
         if user_id is None:
             return None
         entry = self._snapshots.get(user_id)
         if entry is None:
             return None
-        menus, expires_at = entry
+        menus_by_app_code, expires_at = entry
         if expires_at < _now():
             del self._snapshots[user_id]
             return None
-        return menus
+        return menus_by_app_code.get(app_code)
 
 
 class MembershipSnapshotCache:

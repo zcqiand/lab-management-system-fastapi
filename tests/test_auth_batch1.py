@@ -18,6 +18,11 @@ from fastapi.testclient import TestClient
 from lab_management_system_fastapi.app import create_app
 from lab_management_system_fastapi.impl.config import AppConfig
 from lab_management_system_fastapi.impl.errors import InvalidGrantError
+from lab_management_system_fastapi.impl.menu_cache import (  # noqa: F401  B 案镜像波断言面
+    LAB_APP_CODE,
+    LAB_APP_CODE_EN,
+    app_code_for_locale,
+)
 from lab_management_system_fastapi.impl.saas_client import (
     SaasCurrentUser,
     SaasLoginResponse,
@@ -159,6 +164,15 @@ class FakeSaasMe:
                 ],
             ),
         ]
+
+    def list_my_menus_map(self, _access_token: str) -> dict[str, list[SaasMenuNode]]:
+        """B 案镜像波 stub：一次全量拉取产 base+en 双键树。"""
+        return {
+            LAB_APP_CODE: self.list_my_menus(_access_token, "lab-management"),
+            LAB_APP_CODE_EN: [
+                SaasMenuNode(id="e0", code="dash-en", title="Dashboard", type="page", sortOrder=1)
+            ],
+        }
 
     def list_platform_tenants(self, _access_token: str) -> list[SaasPlatformTenant]:
         return [
@@ -390,6 +404,86 @@ def test_menus_miss_503(app_client: TestClient) -> None:
     resp = app_client.get("/api/auth/menus", headers={"Authorization": f"Bearer {token}"})
     assert resp.status_code == 503
     assert resp.json()["code"] == "MENUS_UNAVAILABLE"
+
+
+# === B 案镜像波（2026-12-29，正典=lab-nextjs menu-snapshot.ts / menus route） ===
+
+
+def test_app_code_for_locale_maps_en_family_to_en_twin_key() -> None:
+    assert app_code_for_locale("en") == LAB_APP_CODE_EN
+    assert app_code_for_locale("en-US") == LAB_APP_CODE_EN
+    assert app_code_for_locale("EN-GB") == LAB_APP_CODE_EN
+    assert app_code_for_locale("zh-CN") == LAB_APP_CODE
+    assert app_code_for_locale("ja") == LAB_APP_CODE
+    assert app_code_for_locale("garbage") == LAB_APP_CODE
+    assert app_code_for_locale(None) == LAB_APP_CODE
+    assert app_code_for_locale("") == LAB_APP_CODE
+
+
+@pytest.mark.fn("M01.F04.I01")
+def test_menus_accept_language_en_returns_en_tree(app_client: TestClient) -> None:
+    login(app_client)  # 密码登录触发服务账号菜单快照（双键落缓存）
+    token = app_client.app.state.jwt.issue("USER-A", None)
+    resp = app_client.get(
+        "/api/auth/menus",
+        headers={"Authorization": f"Bearer {token}", "Accept-Language": "en-US,en;q=0.9"},
+    )
+    assert resp.status_code == 200
+    tree = resp.json()
+    assert [n["id"] for n in tree] == ["e0"]  # en 孪生树，非 base
+    assert tree[0]["label"] == "Dashboard"
+
+
+@pytest.mark.fn("M01.F04.I01")
+def test_menus_accept_language_absent_falls_back_to_base_tree(app_client: TestClient) -> None:
+    login(app_client)
+    token = app_client.app.state.jwt.issue("USER-A", None)
+    resp = app_client.get("/api/auth/menus", headers={"Authorization": f"Bearer {token}"})
+    assert resp.status_code == 200
+    tree = resp.json()
+    assert [n["id"] for n in tree] == ["m2", "m1"]  # base 树（sortOrder 升序）
+
+
+@pytest.mark.fn("M01.F04.I01")
+def test_menus_missing_en_key_not_cross_key_fallback(app_client: TestClient) -> None:
+    # 镜像 springboot 正典：直塞缓存只灌 base 键（绕 cache_menus 双键补空）——
+    # 快照键缺失=miss，503；绝不回退 base 树
+    from lab_management_system_fastapi.models.menu_node import MenuNode
+
+    login(app_client)
+    app_client.app.state.menu_cache.put(
+        "USER-A",
+        {LAB_APP_CODE: [MenuNode(id="m0", label="合同", icon="file")]},
+    )
+    token = app_client.app.state.jwt.issue("USER-A", None)
+    resp = app_client.get(
+        "/api/auth/menus",
+        headers={"Authorization": f"Bearer {token}", "Accept-Language": "en-US"},
+    )
+    assert resp.status_code == 503
+    assert resp.json()["code"] == "MENUS_UNAVAILABLE"
+
+
+@pytest.mark.fn("M01.F04.I01")
+def test_menus_saas_en_key_missing_returns_empty_en_tree_as_hit() -> None:
+    # cache_menus 对 saas 缺键如实存空树：en 请求命中空树返 200 []，不跨键回退
+    class BaseOnlySaasMe(FakeSaasMe):
+        def list_my_menus_map(self, _access_token: str) -> dict[str, list[SaasMenuNode]]:
+            return {LAB_APP_CODE: self.list_my_menus(_access_token, "lab-management")}
+
+    app = create_app(make_config())
+    app.state.saas_auth = FakeSaasAuth()
+    app.state.saas_me = BaseOnlySaasMe()
+    client = TestClient(app)
+
+    login(client)
+    token = client.app.state.jwt.issue("USER-A", None)
+    resp = client.get(
+        "/api/auth/menus",
+        headers={"Authorization": f"Bearer {token}", "Accept-Language": "en-US"},
+    )
+    assert resp.status_code == 200
+    assert resp.json() == []
 
 
 @pytest.mark.fn("M01.F04.I02")

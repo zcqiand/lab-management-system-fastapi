@@ -95,8 +95,8 @@ class EnrichingSaasMe:
     def list_platform_tenants(self, _access_token: str) -> list[SaasPlatformTenant]:
         return [SaasPlatformTenant(id="TEN-1", name="市检测中心", tenantKey="city")]
 
-    def list_my_menus(self, _access_token: str, _app_code: str) -> list[object]:
-        return []
+    def list_my_menus_map(self, _access_token: str) -> dict[str, list[object]]:
+        return {}
 
 
 def make_client(saas_auth: RecordingSaasAuth) -> TestClient:

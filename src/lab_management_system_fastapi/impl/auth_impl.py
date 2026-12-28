@@ -26,8 +26,11 @@ from lab_management_system_fastapi.impl.errors import (
     UnauthorizedClientError,
 )
 from lab_management_system_fastapi.impl.menu_cache import (
+    LAB_APP_CODE,
+    LAB_APP_CODE_EN,
     MembershipSnapshotCache,
     MenuSnapshotCache,
+    app_code_for_locale,
     map_saas_menus,
 )
 from lab_management_system_fastapi.impl.saas_client import (
@@ -70,9 +73,19 @@ def _first_non_empty(*values: str | None) -> str:
     return ""
 
 
-# lab 家族在 saas 注册的 appCode（seeds apps.json，AuthService.LAB_APP_CODE 镜像）
-_LAB_APP_CODE = "lab-management"
+def _menus_app_code_from(header: str | None) -> str:
+    """Accept-Language 首主子标签 → 快照键（lab-nextjs menus route 正典镜像）。
 
+    逗号切首段 → 分号截 → trim → 按 `-` 截主子标签 → app_code_for_locale；
+    无头/乱值由 app_code_for_locale 回退 base 键。
+    """
+    if not header:
+        return app_code_for_locale(None)
+    head = header.split(",")[0].split(";")[0].strip()
+    return app_code_for_locale(head.split("-")[0])
+
+
+# lab appCode 常量上收 menu_cache.LAB_APP_CODE（B 案镜像波 2026-12-29，双键见彼处）
 # msw 权限集（admin 全量 11 项，AuthService.DEMO_PERMISSIONS 镜像）
 _DEMO_PERMISSIONS = [
     "contract:read",
@@ -236,7 +249,10 @@ class AuthApiImpl(BaseAuthApi):
         claims = require_bearer(get_context(), state.jwt)
         sub = claims.get("sub")
         sub_str = str(sub) if sub is not None else None
-        snapshot = state.menu_cache.get(sub_str)
+        # B 案镜像波（2026-12-29，正典=lab-nextjs menus route）：Accept-Language 首主
+        # 子标签 → app_code_for_locale 挑键；无头/乱值回退 base 键。
+        header = get_context().request.headers.get("accept-language")
+        snapshot = state.menu_cache.get(sub_str, _menus_app_code_from(header))
         if snapshot is None:
             raise MenusUnavailableError(
                 f"menu snapshot unavailable for user {sub_str}; re-login to refresh"
@@ -432,8 +448,16 @@ class AuthApiImpl(BaseAuthApi):
         if not user_id or not saas_access_token:
             return
         try:
-            snapshot = state.saas_me.list_my_menus(saas_access_token, _LAB_APP_CODE)
-            state.menu_cache.put(user_id, map_saas_menus(snapshot))
+            menu_map = state.saas_me.list_my_menus_map(saas_access_token)
+            # B 案双键落缓存：saas 侧缺键如实存空树（en 请求命中空树=200 [] as-hit），
+            # 不跨键 fallback——正典口径（lab-nextjs menu-snapshot.ts）
+            state.menu_cache.put(
+                user_id,
+                {
+                    LAB_APP_CODE: map_saas_menus(menu_map.get(LAB_APP_CODE) or []),
+                    LAB_APP_CODE_EN: map_saas_menus(menu_map.get(LAB_APP_CODE_EN) or []),
+                },
+            )
         except (InvalidGrantError, UnauthorizedClientError, SaasUpstreamError) as exc:
             log.warning("menu snapshot fetch failed for user %s: %s", user_id, exc.message)
 
