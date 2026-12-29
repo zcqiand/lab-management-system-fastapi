@@ -36,23 +36,30 @@ class Sample(BaseModel):
     receipt_id: StrictStr = Field(description="所属接样单 ID（逻辑 FK → sample_receipts）", alias="receiptId")
     sample_code: StrictStr = Field(description="样品编号（业务唯一标识，如 YP-2026-0001）", alias="sampleCode")
     sample_name: Optional[StrictStr] = Field(default=None, description="样品名称", alias="sampleName")
+    sample_name_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="样品名称五语孪生（refdata-i18n ①数据孪生：键=locale（en/zh-TW/ja/de/es），值=译文；可空=未灌译文回落基列）", alias="sampleNameI18n")
     model: Optional[StrictStr] = Field(default=None, description="型号（逻辑引用 M04 检测字典型号码表，不强制）")
     specification: Optional[StrictStr] = Field(default=None, description="规格（逻辑引用 M04 规格码表）")
+    specification_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="规格五语孪生（refdata-i18n ①）", alias="specificationI18n")
     grade: Optional[StrictStr] = Field(default=None, description="等级（逻辑引用 M04 等级码表）")
     brand: Optional[StrictStr] = Field(default=None, description="品牌（逻辑引用 M04 品牌码表）")
     manufacturer: Optional[StrictStr] = Field(default=None, description="生产单位")
+    manufacturer_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="生产单位五语孪生（refdata-i18n ①）", alias="manufacturerI18n")
     structural_part: Optional[StrictStr] = Field(default=None, description="结构部位", alias="structuralPart")
+    structural_part_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="结构部位五语孪生（refdata-i18n ①）", alias="structuralPartI18n")
     represent_quantity: Optional[StrictStr] = Field(default=None, description="代表数量（该样品代表的工程量，如 250 m³）", alias="representQuantity")
+    represent_quantity_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="代表数量五语孪生（refdata-i18n ①）", alias="representQuantityI18n")
     sample_quantity: Optional[StrictStr] = Field(default=None, description="样品数量", alias="sampleQuantity")
+    sample_quantity_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="样品数量五语孪生（refdata-i18n ①）", alias="sampleQuantityI18n")
     batch_number: Optional[StrictStr] = Field(default=None, description="批号", alias="batchNumber")
     supply_unit: Optional[StrictStr] = Field(default=None, description="供应单位", alias="supplyUnit")
+    supply_unit_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="供应单位五语孪生（refdata-i18n ①）", alias="supplyUnitI18n")
     arrival_date: Optional[StrictStr] = Field(default=None, description="进场日期", alias="arrivalDate")
     sampling_date: Optional[StrictStr] = Field(default=None, description="取样日期", alias="samplingDate")
     ext: Dict[str, StrictStr] = Field(description="扩展属性（jsonb；报告名称级界面 ReportNameInterface 采集面落此）")
     remark: Optional[StrictStr] = Field(default=None, description="备注")
     created_at: StrictStr = Field(description="创建时间", alias="createdAt")
     updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
-    __properties: ClassVar[List[str]] = ["id", "tenantId", "receiptId", "sampleCode", "sampleName", "model", "specification", "grade", "brand", "manufacturer", "structuralPart", "representQuantity", "sampleQuantity", "batchNumber", "supplyUnit", "arrivalDate", "samplingDate", "ext", "remark", "createdAt", "updatedAt"]
+    __properties: ClassVar[List[str]] = ["id", "tenantId", "receiptId", "sampleCode", "sampleName", "sampleNameI18n", "model", "specification", "specificationI18n", "grade", "brand", "manufacturer", "manufacturerI18n", "structuralPart", "structuralPartI18n", "representQuantity", "representQuantityI18n", "sampleQuantity", "sampleQuantityI18n", "batchNumber", "supplyUnit", "supplyUnitI18n", "arrivalDate", "samplingDate", "ext", "remark", "createdAt", "updatedAt"]
 
     model_config = {
         "populate_by_name": True,
@@ -108,16 +115,23 @@ class Sample(BaseModel):
             "receiptId": obj.get("receiptId"),
             "sampleCode": obj.get("sampleCode"),
             "sampleName": obj.get("sampleName"),
+            "sampleNameI18n": obj.get("sampleNameI18n"),
             "model": obj.get("model"),
             "specification": obj.get("specification"),
+            "specificationI18n": obj.get("specificationI18n"),
             "grade": obj.get("grade"),
             "brand": obj.get("brand"),
             "manufacturer": obj.get("manufacturer"),
+            "manufacturerI18n": obj.get("manufacturerI18n"),
             "structuralPart": obj.get("structuralPart"),
+            "structuralPartI18n": obj.get("structuralPartI18n"),
             "representQuantity": obj.get("representQuantity"),
+            "representQuantityI18n": obj.get("representQuantityI18n"),
             "sampleQuantity": obj.get("sampleQuantity"),
+            "sampleQuantityI18n": obj.get("sampleQuantityI18n"),
             "batchNumber": obj.get("batchNumber"),
             "supplyUnit": obj.get("supplyUnit"),
+            "supplyUnitI18n": obj.get("supplyUnitI18n"),
             "arrivalDate": obj.get("arrivalDate"),
             "samplingDate": obj.get("samplingDate"),
             "ext": obj.get("ext"),

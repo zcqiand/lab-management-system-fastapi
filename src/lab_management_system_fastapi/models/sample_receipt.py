@@ -44,44 +44,63 @@ class SampleReceipt(BaseModel):
     commission_register_date: Optional[StrictStr] = Field(default=None, description="委托登记日期", alias="commissionRegisterDate")
     category_code: StrictStr = Field(description="检测类别 code（逻辑引用 M06 报告名称，不强制）", alias="categoryCode")
     project_name: Optional[StrictStr] = Field(default=None, description="工程名称", alias="projectName")
+    project_name_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="五语孪生（refdata-i18n ①数据孪生：键=locale（en/zh-TW/ja/de/es），值=译文；可空=未灌译文回落基列）", alias="projectNameI18n")
     client_unit: Optional[StrictStr] = Field(default=None, description="委托单位", alias="clientUnit")
+    client_unit_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="clientUnit五语孪生（refdata-i18n ①）", alias="clientUnitI18n")
     building_unit: Optional[StrictStr] = Field(default=None, description="建设单位", alias="buildingUnit")
+    building_unit_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="buildingUnit五语孪生（refdata-i18n ①）", alias="buildingUnitI18n")
     supervisor_unit: Optional[StrictStr] = Field(default=None, description="监理单位", alias="supervisorUnit")
+    supervisor_unit_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="supervisorUnit五语孪生（refdata-i18n ①）", alias="supervisorUnitI18n")
     construction_unit: Optional[StrictStr] = Field(default=None, description="施工单位", alias="constructionUnit")
+    construction_unit_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="constructionUnit五语孪生（refdata-i18n ①）", alias="constructionUnitI18n")
     witness_unit: Optional[StrictStr] = Field(default=None, description="见证单位", alias="witnessUnit")
+    witness_unit_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="witnessUnit五语孪生（refdata-i18n ①）", alias="witnessUnitI18n")
     sampling_location: Optional[StrictStr] = Field(default=None, description="取样地点", alias="samplingLocation")
+    sampling_location_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="samplingLocation五语孪生（refdata-i18n ①）", alias="samplingLocationI18n")
     witness: Optional[StrictStr] = Field(default=None, description="见证人")
+    witness_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="witness五语孪生（refdata-i18n ①）", alias="witnessI18n")
     witness_phone: Optional[StrictStr] = Field(default=None, description="见证人电话", alias="witnessPhone")
     inspector: Optional[StrictStr] = Field(default=None, description="取样人")
+    inspector_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="inspector五语孪生（refdata-i18n ①）", alias="inspectorI18n")
     inspector_phone: Optional[StrictStr] = Field(default=None, description="取样人电话", alias="inspectorPhone")
     received_by: StrictStr = Field(description="接样人", alias="receivedBy")
+    received_by_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="receivedBy五语孪生（refdata-i18n ①）", alias="receivedByI18n")
     sample_source: StrictStr = Field(description="样品来源", alias="sampleSource")
+    sample_source_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="sampleSource五语孪生（refdata-i18n ①）", alias="sampleSourceI18n")
     test_category: StrictStr = Field(description="检测类别（业务分类文案）", alias="testCategory")
+    test_category_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="testCategory五语孪生（refdata-i18n ①）", alias="testCategoryI18n")
     test_environment: Optional[StrictStr] = Field(default=None, description="检测环境", alias="testEnvironment")
+    test_environment_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="testEnvironment五语孪生（refdata-i18n ①）", alias="testEnvironmentI18n")
     main_equipment: Optional[StrictStr] = Field(default=None, description="主要设备", alias="mainEquipment")
+    main_equipment_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="mainEquipment五语孪生（refdata-i18n ①）", alias="mainEquipmentI18n")
     test_operator: Optional[StrictStr] = Field(default=None, description="检测人员", alias="testOperator")
+    test_operator_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="testOperator五语孪生（refdata-i18n ①）", alias="testOperatorI18n")
     test_start_date: Optional[StrictStr] = Field(default=None, description="检测开始日期", alias="testStartDate")
     test_end_date: Optional[StrictStr] = Field(default=None, description="检测结束日期", alias="testEndDate")
     original_record_no: Optional[StrictStr] = Field(default=None, description="原始记录编号", alias="originalRecordNo")
     retest_mode: Optional[RetestMode] = Field(default=None, description="复验方式", alias="retestMode")
     remark: Optional[StrictStr] = Field(default=None, description="备注")
+    remark_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="remark五语孪生（refdata-i18n ①）", alias="remarkI18n")
     judgment_basis: Optional[List[StrictStr]] = Field(default=None, description="判定依据标准 code 数组", alias="judgmentBasis")
     testing_basis: Optional[List[StrictStr]] = Field(default=None, description="检测依据标准 code 数组", alias="testingBasis")
     test_parameters: Optional[List[StrictStr]] = Field(default=None, description="检测参数 code 数组", alias="testParameters")
     flow_status: FlowStatus = Field(description="试验流程状态（8 阶段状态机）", alias="flowStatus")
     flow_history: List[FlowHistoryEntry] = Field(description="流程历史（动作流水，append-only）", alias="flowHistory")
     last_submitted_by: Optional[StrictStr] = Field(default=None, description="最近一次提交人", alias="lastSubmittedBy")
+    last_submitted_by_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="lastSubmittedBy五语孪生（refdata-i18n ①）", alias="lastSubmittedByI18n")
     assignee_id: Optional[StrictStr] = Field(default=None, description="检测任务负责人 ID", alias="assigneeId")
     assignee_name: Optional[StrictStr] = Field(default=None, description="检测任务负责人姓名", alias="assigneeName")
+    assignee_name_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="assigneeName五语孪生（refdata-i18n ①）", alias="assigneeNameI18n")
     planned_test_date: Optional[StrictStr] = Field(default=None, description="计划检测日期", alias="plannedTestDate")
     report_code: Optional[StrictStr] = Field(default=None, description="报告编号", alias="reportCode")
     report_date: Optional[StrictStr] = Field(default=None, description="报告日期", alias="reportDate")
     conclusion: Optional[StrictStr] = Field(default=None, description="报告结论")
+    conclusion_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="conclusion五语孪生（refdata-i18n ①）", alias="conclusionI18n")
     result: Optional[ReceiptResult] = Field(default=None, description="检测结果（通过/不通过/未评定）")
     issued_at: Optional[StrictStr] = Field(default=None, description="报告签发时间", alias="issuedAt")
     created_at: StrictStr = Field(description="创建时间", alias="createdAt")
     updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
-    __properties: ClassVar[List[str]] = ["id", "tenantId", "contractId", "commissionCode", "commissionDate", "commissionRegisterCode", "commissionRegisterDate", "categoryCode", "projectName", "clientUnit", "buildingUnit", "supervisorUnit", "constructionUnit", "witnessUnit", "samplingLocation", "witness", "witnessPhone", "inspector", "inspectorPhone", "receivedBy", "sampleSource", "testCategory", "testEnvironment", "mainEquipment", "testOperator", "testStartDate", "testEndDate", "originalRecordNo", "retestMode", "remark", "judgmentBasis", "testingBasis", "testParameters", "flowStatus", "flowHistory", "lastSubmittedBy", "assigneeId", "assigneeName", "plannedTestDate", "reportCode", "reportDate", "conclusion", "result", "issuedAt", "createdAt", "updatedAt"]
+    __properties: ClassVar[List[str]] = ["id", "tenantId", "contractId", "commissionCode", "commissionDate", "commissionRegisterCode", "commissionRegisterDate", "categoryCode", "projectName", "projectNameI18n", "clientUnit", "clientUnitI18n", "buildingUnit", "buildingUnitI18n", "supervisorUnit", "supervisorUnitI18n", "constructionUnit", "constructionUnitI18n", "witnessUnit", "witnessUnitI18n", "samplingLocation", "samplingLocationI18n", "witness", "witnessI18n", "witnessPhone", "inspector", "inspectorI18n", "inspectorPhone", "receivedBy", "receivedByI18n", "sampleSource", "sampleSourceI18n", "testCategory", "testCategoryI18n", "testEnvironment", "testEnvironmentI18n", "mainEquipment", "mainEquipmentI18n", "testOperator", "testOperatorI18n", "testStartDate", "testEndDate", "originalRecordNo", "retestMode", "remark", "remarkI18n", "judgmentBasis", "testingBasis", "testParameters", "flowStatus", "flowHistory", "lastSubmittedBy", "lastSubmittedByI18n", "assigneeId", "assigneeName", "assigneeNameI18n", "plannedTestDate", "reportCode", "reportDate", "conclusion", "conclusionI18n", "result", "issuedAt", "createdAt", "updatedAt"]
 
     model_config = {
         "populate_by_name": True,
@@ -148,39 +167,58 @@ class SampleReceipt(BaseModel):
             "commissionRegisterDate": obj.get("commissionRegisterDate"),
             "categoryCode": obj.get("categoryCode"),
             "projectName": obj.get("projectName"),
+            "projectNameI18n": obj.get("projectNameI18n"),
             "clientUnit": obj.get("clientUnit"),
+            "clientUnitI18n": obj.get("clientUnitI18n"),
             "buildingUnit": obj.get("buildingUnit"),
+            "buildingUnitI18n": obj.get("buildingUnitI18n"),
             "supervisorUnit": obj.get("supervisorUnit"),
+            "supervisorUnitI18n": obj.get("supervisorUnitI18n"),
             "constructionUnit": obj.get("constructionUnit"),
+            "constructionUnitI18n": obj.get("constructionUnitI18n"),
             "witnessUnit": obj.get("witnessUnit"),
+            "witnessUnitI18n": obj.get("witnessUnitI18n"),
             "samplingLocation": obj.get("samplingLocation"),
+            "samplingLocationI18n": obj.get("samplingLocationI18n"),
             "witness": obj.get("witness"),
+            "witnessI18n": obj.get("witnessI18n"),
             "witnessPhone": obj.get("witnessPhone"),
             "inspector": obj.get("inspector"),
+            "inspectorI18n": obj.get("inspectorI18n"),
             "inspectorPhone": obj.get("inspectorPhone"),
             "receivedBy": obj.get("receivedBy"),
+            "receivedByI18n": obj.get("receivedByI18n"),
             "sampleSource": obj.get("sampleSource"),
+            "sampleSourceI18n": obj.get("sampleSourceI18n"),
             "testCategory": obj.get("testCategory"),
+            "testCategoryI18n": obj.get("testCategoryI18n"),
             "testEnvironment": obj.get("testEnvironment"),
+            "testEnvironmentI18n": obj.get("testEnvironmentI18n"),
             "mainEquipment": obj.get("mainEquipment"),
+            "mainEquipmentI18n": obj.get("mainEquipmentI18n"),
             "testOperator": obj.get("testOperator"),
+            "testOperatorI18n": obj.get("testOperatorI18n"),
             "testStartDate": obj.get("testStartDate"),
             "testEndDate": obj.get("testEndDate"),
             "originalRecordNo": obj.get("originalRecordNo"),
             "retestMode": obj.get("retestMode"),
             "remark": obj.get("remark"),
+            "remarkI18n": obj.get("remarkI18n"),
             "judgmentBasis": obj.get("judgmentBasis"),
             "testingBasis": obj.get("testingBasis"),
             "testParameters": obj.get("testParameters"),
             "flowStatus": obj.get("flowStatus"),
             "flowHistory": [FlowHistoryEntry.from_dict(_item) for _item in obj.get("flowHistory")] if obj.get("flowHistory") is not None else None,
             "lastSubmittedBy": obj.get("lastSubmittedBy"),
+            "lastSubmittedByI18n": obj.get("lastSubmittedByI18n"),
             "assigneeId": obj.get("assigneeId"),
             "assigneeName": obj.get("assigneeName"),
+            "assigneeNameI18n": obj.get("assigneeNameI18n"),
             "plannedTestDate": obj.get("plannedTestDate"),
             "reportCode": obj.get("reportCode"),
             "reportDate": obj.get("reportDate"),
             "conclusion": obj.get("conclusion"),
+            "conclusionI18n": obj.get("conclusionI18n"),
             "result": obj.get("result"),
             "issuedAt": obj.get("issuedAt"),
             "createdAt": obj.get("createdAt"),

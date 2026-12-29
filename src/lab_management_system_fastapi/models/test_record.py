@@ -38,11 +38,12 @@ class TestRecord(BaseModel):
     standard_code: Optional[StrictStr] = Field(default=None, description="检测依据标准 code（逻辑引用 M06，不强制）", alias="standardCode")
     ext: Dict[str, Any] = Field(description="动态表单采集数据（key-value 原值 + 计算产物快照），缺省 {}。")
     requirement: StrictStr = Field(description="技术要求快照（录入时点的要求文案，报告/列表直读）")
+    requirement_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="技术要求快照五语孪生（refdata-i18n ①数据孪生：键=locale（en/zh-TW/ja/de/es），值=译文；可空=未灌译文回落基列）", alias="requirementI18n")
     result: StrictStr = Field(description="实测结果快照")
     verdict: Optional[StrictStr] = Field(default=None, description="判定结论快照（自动/人工判定产物）")
     created_at: StrictStr = Field(description="创建时间", alias="createdAt")
     updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
-    __properties: ClassVar[List[str]] = ["id", "tenantId", "sampleId", "parameterCode", "standardCode", "ext", "requirement", "result", "verdict", "createdAt", "updatedAt"]
+    __properties: ClassVar[List[str]] = ["id", "tenantId", "sampleId", "parameterCode", "standardCode", "ext", "requirement", "requirementI18n", "result", "verdict", "createdAt", "updatedAt"]
 
     model_config = {
         "populate_by_name": True,
@@ -100,6 +101,7 @@ class TestRecord(BaseModel):
             "standardCode": obj.get("standardCode"),
             "ext": obj.get("ext"),
             "requirement": obj.get("requirement"),
+            "requirementI18n": obj.get("requirementI18n"),
             "result": obj.get("result"),
             "verdict": obj.get("verdict"),
             "createdAt": obj.get("createdAt"),

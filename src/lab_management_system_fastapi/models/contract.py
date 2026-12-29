@@ -36,24 +36,34 @@ class Contract(BaseModel):
     tenant_id: StrictStr = Field(description="租户 ID", alias="tenantId")
     contract_code: StrictStr = Field(description="合同编号", alias="contractCode")
     client_unit: StrictStr = Field(description="委托单位", alias="clientUnit")
+    client_unit_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="委托单位五语孪生（refdata-i18n ①数据孪生：键=locale（en/zh-TW/ja/de/es），值=译文；可空=未灌译文回落基列）", alias="clientUnitI18n")
     project_name: StrictStr = Field(description="工程名称", alias="projectName")
+    project_name_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="工程名称五语孪生（refdata-i18n ①）", alias="projectNameI18n")
     project_location: Optional[StrictStr] = Field(default=None, description="工程地点", alias="projectLocation")
+    project_location_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="工程地点五语孪生（refdata-i18n ①）", alias="projectLocationI18n")
     construction_unit: StrictStr = Field(description="施工单位", alias="constructionUnit")
+    construction_unit_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="施工单位五语孪生（refdata-i18n ①）", alias="constructionUnitI18n")
     inspection_specialty_code: Optional[StrictStr] = Field(default=None, description="检测专项 code（逻辑引用 M06 检测专项，不强制）", alias="inspectionSpecialtyCode")
     building_unit: Optional[StrictStr] = Field(default=None, description="建设单位", alias="buildingUnit")
+    building_unit_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="建设单位五语孪生（refdata-i18n ①）", alias="buildingUnitI18n")
     supervisor_unit: Optional[StrictStr] = Field(default=None, description="监理单位", alias="supervisorUnit")
+    supervisor_unit_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="监理单位五语孪生（refdata-i18n ①）", alias="supervisorUnitI18n")
     inspection_person: Optional[StrictStr] = Field(default=None, description="送样人员", alias="inspectionPerson")
+    inspection_person_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="送样人员五语孪生（refdata-i18n ①）", alias="inspectionPersonI18n")
     inspection_phone: Optional[StrictStr] = Field(default=None, description="送样人员电话", alias="inspectionPhone")
     witness_unit: StrictStr = Field(description="见证单位", alias="witnessUnit")
+    witness_unit_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="见证单位五语孪生（refdata-i18n ①）", alias="witnessUnitI18n")
     witness: StrictStr = Field(description="见证人")
+    witness_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="见证人五语孪生（refdata-i18n ①）", alias="witnessI18n")
     witness_phone: Optional[StrictStr] = Field(default=None, description="见证人电话", alias="witnessPhone")
     contact_person: Optional[StrictStr] = Field(default=None, description="联系人", alias="contactPerson")
+    contact_person_i18n: Optional[Dict[str, StrictStr]] = Field(default=None, description="联系人五语孪生（refdata-i18n ①）", alias="contactPersonI18n")
     contact_phone: Optional[StrictStr] = Field(default=None, description="联系电话", alias="contactPhone")
     entrusted_date: Optional[StrictStr] = Field(default=None, description="签订日期", alias="entrustedDate")
     status: ContractStatus = Field(description="合同状态")
     created_at: StrictStr = Field(description="创建时间", alias="createdAt")
     updated_at: StrictStr = Field(description="更新时间", alias="updatedAt")
-    __properties: ClassVar[List[str]] = ["id", "tenantId", "contractCode", "clientUnit", "projectName", "projectLocation", "constructionUnit", "inspectionSpecialtyCode", "buildingUnit", "supervisorUnit", "inspectionPerson", "inspectionPhone", "witnessUnit", "witness", "witnessPhone", "contactPerson", "contactPhone", "entrustedDate", "status", "createdAt", "updatedAt"]
+    __properties: ClassVar[List[str]] = ["id", "tenantId", "contractCode", "clientUnit", "clientUnitI18n", "projectName", "projectNameI18n", "projectLocation", "projectLocationI18n", "constructionUnit", "constructionUnitI18n", "inspectionSpecialtyCode", "buildingUnit", "buildingUnitI18n", "supervisorUnit", "supervisorUnitI18n", "inspectionPerson", "inspectionPersonI18n", "inspectionPhone", "witnessUnit", "witnessUnitI18n", "witness", "witnessI18n", "witnessPhone", "contactPerson", "contactPersonI18n", "contactPhone", "entrustedDate", "status", "createdAt", "updatedAt"]
 
     model_config = {
         "populate_by_name": True,
@@ -108,18 +118,28 @@ class Contract(BaseModel):
             "tenantId": obj.get("tenantId"),
             "contractCode": obj.get("contractCode"),
             "clientUnit": obj.get("clientUnit"),
+            "clientUnitI18n": obj.get("clientUnitI18n"),
             "projectName": obj.get("projectName"),
+            "projectNameI18n": obj.get("projectNameI18n"),
             "projectLocation": obj.get("projectLocation"),
+            "projectLocationI18n": obj.get("projectLocationI18n"),
             "constructionUnit": obj.get("constructionUnit"),
+            "constructionUnitI18n": obj.get("constructionUnitI18n"),
             "inspectionSpecialtyCode": obj.get("inspectionSpecialtyCode"),
             "buildingUnit": obj.get("buildingUnit"),
+            "buildingUnitI18n": obj.get("buildingUnitI18n"),
             "supervisorUnit": obj.get("supervisorUnit"),
+            "supervisorUnitI18n": obj.get("supervisorUnitI18n"),
             "inspectionPerson": obj.get("inspectionPerson"),
+            "inspectionPersonI18n": obj.get("inspectionPersonI18n"),
             "inspectionPhone": obj.get("inspectionPhone"),
             "witnessUnit": obj.get("witnessUnit"),
+            "witnessUnitI18n": obj.get("witnessUnitI18n"),
             "witness": obj.get("witness"),
+            "witnessI18n": obj.get("witnessI18n"),
             "witnessPhone": obj.get("witnessPhone"),
             "contactPerson": obj.get("contactPerson"),
+            "contactPersonI18n": obj.get("contactPersonI18n"),
             "contactPhone": obj.get("contactPhone"),
             "entrustedDate": obj.get("entrustedDate"),
             "status": obj.get("status"),
