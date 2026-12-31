@@ -414,10 +414,27 @@ def test_app_code_for_locale_maps_en_family_to_en_twin_key() -> None:
     assert app_code_for_locale("en-US") == LAB_APP_CODE_EN
     assert app_code_for_locale("EN-GB") == LAB_APP_CODE_EN
     assert app_code_for_locale("zh-CN") == LAB_APP_CODE
-    assert app_code_for_locale("ja") == LAB_APP_CODE
     assert app_code_for_locale("garbage") == LAB_APP_CODE
     assert app_code_for_locale(None) == LAB_APP_CODE
     assert app_code_for_locale("") == LAB_APP_CODE
+
+
+def test_app_code_for_locale_maps_five_locale_families_to_twin_keys() -> None:
+    # 五语补全（2026-12-31，alice-ja 空菜单实付）：ja/de/es 族 → 对应 per-locale 孪生键
+    # （saas per-locale oauth client 六语齐全，原映射只接 en 腿）；大小写不敏感。
+    assert app_code_for_locale("ja") == "lab-management-ja"
+    assert app_code_for_locale("ja-JP") == "lab-management-ja"
+    assert app_code_for_locale("JA") == "lab-management-ja"
+    assert app_code_for_locale("de") == "lab-management-de"
+    assert app_code_for_locale("de-DE") == "lab-management-de"
+    assert app_code_for_locale("es") == "lab-management-es"
+    assert app_code_for_locale("es-ES") == "lab-management-es"
+    # zh 族拆分在前：zh-TW → -tw 孪生键；zh/zh-CN/zh-HK（默认）仍回 base
+    assert app_code_for_locale("zh-TW") == "lab-management-tw"
+    assert app_code_for_locale("zh-tw") == "lab-management-tw"
+    assert app_code_for_locale("zh-tw-Hant") == "lab-management-tw"
+    assert app_code_for_locale("zh") == LAB_APP_CODE
+    assert app_code_for_locale("zh-HK") == LAB_APP_CODE
 
 
 @pytest.mark.fn("M01.F04.I01")
@@ -484,6 +501,76 @@ def test_menus_saas_en_key_missing_returns_empty_en_tree_as_hit() -> None:
     )
     assert resp.status_code == 200
     assert resp.json() == []
+
+
+@pytest.mark.fn("M01.F04.I01")
+def test_menus_accept_language_zh_tw_and_ja_pick_per_locale_trees() -> None:
+    # 五语补全（2026-12-31）：AL 头首段**全标签**透传 app_code_for_locale——
+    # zh-TW→tw、ja-JP→ja（旧实现截首主子标签，zh-TW 被截成 zh 则 tw 键永远选不中）
+    class FiveLocaleSaasMe(FakeSaasMe):
+        def list_my_menus_map(self, _access_token: str) -> dict[str, list[SaasMenuNode]]:
+            return {
+                LAB_APP_CODE: self.list_my_menus(_access_token, "lab-management"),
+                "lab-management-tw": [
+                    SaasMenuNode(id="t0", code="dash-tw", title="儀表板", type="page", sortOrder=1)
+                ],
+                "lab-management-ja": [
+                    SaasMenuNode(
+                        id="j0", code="dash-ja", title="ダッシュボード", type="page", sortOrder=1
+                    )
+                ],
+            }
+
+    app = create_app(make_config())
+    app.state.saas_auth = FakeSaasAuth()
+    app.state.saas_me = FiveLocaleSaasMe()
+    client = TestClient(app)
+    login(client)
+    token = client.app.state.jwt.issue("USER-A", None)
+    resp = client.get(
+        "/api/auth/menus",
+        headers={"Authorization": f"Bearer {token}", "Accept-Language": "zh-TW,zh;q=0.9"},
+    )
+    assert resp.status_code == 200
+    assert [n["id"] for n in resp.json()] == ["t0"]  # tw 孪生树，非 base
+    resp = client.get(
+        "/api/auth/menus",
+        headers={"Authorization": f"Bearer {token}", "Accept-Language": "ja-JP,ja;q=0.9"},
+    )
+    assert resp.status_code == 200
+    assert [n["id"] for n in resp.json()] == ["j0"]  # ja 孪生树，非 base
+
+
+@pytest.mark.fn("M01.F04.I01")
+def test_cache_menus_fills_six_app_code_keys_ja_readable_others_empty_as_hit() -> None:
+    # 五语补全：cache_menus 六键落存（base + 五 per-locale 孪生）；saas 只回 -ja →
+    # -ja 可读，其余五键如实存空树（键缺失才是 miss，不跨键 fallback）
+    class JaOnlySaasMe(FakeSaasMe):
+        def list_my_menus_map(self, _access_token: str) -> dict[str, list[SaasMenuNode]]:
+            return {
+                "lab-management-ja": [
+                    SaasMenuNode(
+                        id="j1", code="dash-ja", title="ダッシュボード", type="page", sortOrder=1
+                    )
+                ]
+            }
+
+    app = create_app(make_config())
+    app.state.saas_auth = FakeSaasAuth()
+    app.state.saas_me = JaOnlySaasMe()
+    client = TestClient(app)
+    login(client)  # 密码登录触发服务账号菜单快照
+    cache = client.app.state.menu_cache
+    ja_tree = cache.get("USER-A", "lab-management-ja")
+    assert ja_tree is not None
+    assert [n.id for n in ja_tree] == ["j1"]
+    assert ja_tree[0].label == "ダッシュボード"
+    # 六键齐全：saas 缺的键如实存空树（200 [] as-hit，非 miss）
+    assert cache.get("USER-A", LAB_APP_CODE) == []
+    assert cache.get("USER-A", "lab-management-tw") == []
+    assert cache.get("USER-A", LAB_APP_CODE_EN) == []
+    assert cache.get("USER-A", "lab-management-de") == []
+    assert cache.get("USER-A", "lab-management-es") == []
 
 
 @pytest.mark.fn("M01.F04.I02")

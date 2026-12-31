@@ -27,7 +27,7 @@ from lab_management_system_fastapi.impl.errors import (
 )
 from lab_management_system_fastapi.impl.menu_cache import (
     LAB_APP_CODE,
-    LAB_APP_CODE_EN,
+    PER_LOCALE_APP_CODES,
     MembershipSnapshotCache,
     MenuSnapshotCache,
     app_code_for_locale,
@@ -74,15 +74,16 @@ def _first_non_empty(*values: str | None) -> str:
 
 
 def _menus_app_code_from(header: str | None) -> str:
-    """Accept-Language 首主子标签 → 快照键（lab-nextjs menus route 正典镜像）。
+    """Accept-Language 首段 → 快照键（lab-nextjs menus route 正典镜像）。
 
-    逗号切首段 → 分号截 → trim → 按 `-` 截主子标签 → app_code_for_locale；
-    无头/乱值由 app_code_for_locale 回退 base 键。
+    逗号切首段 → 分号截 → trim → **全标签**透传 app_code_for_locale——zh-TW 不能
+    被截成 zh（tw 键永远选不中的实付指纹）；无头/乱值由 app_code_for_locale 回退
+    base 键。
     """
     if not header:
         return app_code_for_locale(None)
     head = header.split(",")[0].split(";")[0].strip()
-    return app_code_for_locale(head.split("-")[0])
+    return app_code_for_locale(head)
 
 
 # lab appCode 常量上收 menu_cache.LAB_APP_CODE（B 案镜像波 2026-12-29，双键见彼处）
@@ -449,13 +450,14 @@ class AuthApiImpl(BaseAuthApi):
             return
         try:
             menu_map = state.saas_me.list_my_menus_map(saas_access_token)
-            # B 案双键落缓存：saas 侧缺键如实存空树（en 请求命中空树=200 [] as-hit），
+            # B 案六键落缓存（2026-12-31 双键扩六键：base + 五 per-locale 孪生）：
+            # saas 侧缺键如实存空树（en 请求命中空树=200 [] as-hit），
             # 不跨键 fallback——正典口径（lab-nextjs menu-snapshot.ts）
             state.menu_cache.put(
                 user_id,
                 {
-                    LAB_APP_CODE: map_saas_menus(menu_map.get(LAB_APP_CODE) or []),
-                    LAB_APP_CODE_EN: map_saas_menus(menu_map.get(LAB_APP_CODE_EN) or []),
+                    key: map_saas_menus(menu_map.get(key) or [])
+                    for key in [LAB_APP_CODE, *PER_LOCALE_APP_CODES]
                 },
             )
         except (InvalidGrantError, UnauthorizedClientError, SaasUpstreamError) as exc:
