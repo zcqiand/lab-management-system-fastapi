@@ -55,7 +55,7 @@ async def samples_list_samples(
     receipt_id: Optional[StrictStr] = Query(None, description="", alias="receiptId"),
     keyword: Optional[StrictStr] = Query(None, description="", alias="keyword"),
 ) -> SamplesListSamples200Response:
-    """分页：当前实现仅回显不切片，参照实现返回全量，无分页语义（pageSize 同）。"""
+    """分页 1 基切片：page 缺省 1，pageSize 缺省 20，返回对应页 items 与 total。"""
     if not BaseSamplesApi.subclasses:
         raise HTTPException(status_code=500, detail="Not implemented")
     return await BaseSamplesApi.subclasses[0]().samples_list_samples(page, page_size, receipt_id, keyword)

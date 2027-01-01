@@ -33,8 +33,8 @@ class ReceiptsListReceipts200Response(BaseModel):
     ReceiptsListReceipts200Response
     """ # noqa: E501
     items: List[SampleReceipt]
-    page: StrictInt = Field(description="当前实现仅回显，不切片：参照实现返回全量，无分页语义。", json_schema_extra={"examples": [1]})
-    page_size: StrictInt = Field(description="当前实现仅回显，不切片。", alias="pageSize", json_schema_extra={"examples": [20]})
+    page: StrictInt = Field(description="通用分页参数；具体语义以各 op 级 @doc 为准。", json_schema_extra={"examples": [1]})
+    page_size: StrictInt = Field(description="通用分页参数；具体语义以各 op 级 @doc 为准。", alias="pageSize", json_schema_extra={"examples": [20]})
     total: StrictInt = Field(json_schema_extra={"examples": [0]})
     __properties: ClassVar[List[str]] = ["items", "page", "pageSize", "total"]
 
