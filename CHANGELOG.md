@@ -16,6 +16,11 @@
 
 ## [Unreleased]
 
+- **shared 5.147 分页 @doc 校准镜像（2027-01-01，shared 0888649）**：gen-shared regen
+  生成物（op/model 描述注释面漂移，纯描述零线格式）；shared 侧通用 `Page<T>` 中性化 +
+  切片域 8 op 语义落定见 shared CHANGELOG 正典条。
+
+
 - fix(menus): **菜单五语映射补全——ja/tw/de/es 空菜单修复（2026-12-31，alice-ja 空菜单实付）**——saas 侧 2026-12-28 起 per-locale oauth client 六语齐全（`lab-management-tw/en/ja/de/es`），但本仓 B 案镜像只接了 en 腿：`app_code_for_locale` 只映射 en→`lab-management-en` 其余回 base，ja/tw/de/es 用户菜单全空（zh 幸存=base 键、en 幸存=en 腿，与「目前就中文和en可以」吻合）。修复三处（正典=lab-nextjs menu-snapshot.ts 逐字镜像，springboot 7fc4f72 同形状）：①`app_code_for_locale` 吃全标签——zh-tw/zh-tw- 前缀→`-tw`，en/ja/de/es 精确或 `-` 前缀→对应孪生键，其余→base（`impl/menu_cache.py`，新增 `PER_LOCALE_APP_CODES` 全集常量）；②`_cache_menus` 双键扩六键（base+`PER_LOCALE_APP_CODES`，saas 缺键如实存空树 as-hit 不跨键 fallback）；③`_menus_app_code_from` 删 `split("-")[0]` 截断——AL 头首段全标签透传（zh-TW 被截成 zh 则 tw 键永远选不中，第二处伤）。TDD：红证 gate L4 FAIL 2026-12-31T21:34（三新测全红：映射/头透传/六键落存）；ruff ARG001 修测试形状（自建 app 不吃 app_client fixture）按「旧实现×修正测试」重取真红 2026-12-31T21:36 出红。新测 3 例，L0-L5 全绿。兄弟仓同步清单：本批八仓已收官——springboot 7fc4f72 / aspnetcore 45936b5 / nextjs 81a5c06 / kotlin 50327c3 / go 21171f6 / laravel 05a98f8 / django fc21aa9 / rails 8b78a35；本仓为第九仓收官。另挂账：`tests/test_contracts_receipts.py` 两例 ORDER BY updated_at DESC 排序断言在本机 Windows 粗时钟下创建序撞 update 同刻（contract_code tie-break 翻序），全门偶发假红，重跑即绿——属本仓既有 flake 与本批无关，真修（now_iso 精度/tie-break 语义）另批。
 
 - feat(menus): **菜单 i18n B 案镜像波——快照双树 + app_code_for_locale + Accept-Language 选键（2026-12-29，正典=lab-nextjs menu-snapshot.ts / menus route；springboot bf5cd6d / aspnetcore e2c12f2 / rails 1976364 同批镜像）**——四面：①`impl/menu_cache.py`：`LAB_APP_CODE`/`LAB_APP_CODE_EN` 常量上收 + `app_code_for_locale(locale)`（en/en- 前缀大小写不敏感 → en 孪生键，其余含 None/空串/乱值 → base）；MenuSnapshotCache 改双树 `put(user_id, Record<appCode, tree>)` / `get(user_id, app_code)`（快照键缺失=miss 503 不跨键 fallback；MembershipSnapshotCache 不动）；②`impl/saas_client.py`：`list_my_menus_map` 无参 GET /api/v1/me/menus 拉全量 Record（出站不带 ?appCode=），`list_my_menus` 改委托旧签名保留；③`impl/auth_impl.py`：`auth_get_menus` 内解析 Accept-Language 首主子标签（逗号切首段→分号截→trim→按 `-` 截主子标签，`_menus_app_code_from` helper）→ 挑键，快照 miss 503 链不变；`_cache_menus` 双键落缓存（saas 缺键如实存空树 as-hit，不跨键 fallback）；`_LAB_APP_CODE` 常量上收彼处。契约零改动（Accept-Language 是行为扩展，默认无头=zh 全兼容），CT 同步面=0。TDD：红证=venv pytest ImportError collection 红（2026-12-29T01:15 gate exit 2）→ phase 出红区 → 实现 → 门 L0-L5 全绿（39 测试 + 全量）。
