@@ -4,6 +4,9 @@
 
 历史版本（tag 底账，明细见 git log）：
 
+未发版记录：
+
+- `test(contracts-receipts)`（2027-01-01，未发版）— **ORDER BY updated_at 假红根修（Windows 15.6ms 时钟 tick 撞同刻）**：`test_contracts_receipts.py` 三处背靠背建行（C-01/02/03、REC-A/B、REC-F1/F2）+ 一处 samples（S-1/S-2）创建步间插 `sleep(0.05)` 跨 tick，updated_at/created_at 严格递减→创建序即 DESC 序；生产排序语义（家族镜像 ORDER BY updated_at DESC, code ASC）零改动。红证在案 `_work/2027-01-01-orderby-fake-red-evidence.log`（`index 0 diff: 'C-02' != 'C-03'`）；修后全文件 3 连绿 + 全门 L0-L5 exit 0（76/76）。
 - `v0.1.9-20261217`（2026-12-17）— fix+refactor: contract-baseline 接线 + CT 双闸解堵（timestamptz×StrictStr + 幻影列 42703）+ entities 真库 regen 收口（挂账 5.146①）
 - `v0.1.4-20261011`（2026-10-11）— chore(retire): LAB_AUTH_DEV_PASSWORD 退役——原生登录代理 saas IdP (REQ-2026-023)
 - `v0.1.3-20261006`（2026-10-06）— chore(env): 补 .env.example/.env.test 两件套——5.104 L0.5 三件套对齐

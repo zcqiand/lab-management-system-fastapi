@@ -22,11 +22,20 @@ flow 7 端点 + assign_task + history 留批5，本批不测。
 
 from __future__ import annotations
 
+from time import sleep
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text as sa_text
 
 _OK = 200
+
+# Windows 系统时钟粒度 15.6ms：now_iso()（datetime.now(UTC)）连续两建可落同一
+# 时刻，list 的次级排序键（contract_code/commission_code ASC）接管后顺序反转
+# =假红（2027-01-01 _work/2027-01-01-orderby-fake-red-evidence.log 实锤，
+# `index 0 diff: 'C-02' != 'C-03'`）。创建步间 sleep 跨 tick，保证 updated_at
+# 严格递减、创建序即 DESC 序——生产排序语义（家族镜像）不动。
+_CREATE_GAP_S = 0.05
 
 
 def _auth(_client: TestClient, token: str) -> dict[str, str]:
@@ -155,7 +164,9 @@ def test_contracts_crud_roundtrip(db_client: TestClient, bearer: str) -> None:
 def test_contracts_list_filters(db_client: TestClient, bearer: str) -> None:
     headers = _auth(db_client, bearer)
     _mk_contract(db_client, headers, "C-01")
+    sleep(_CREATE_GAP_S)
     _mk_contract(db_client, headers, "C-02", status="archived")
+    sleep(_CREATE_GAP_S)
     _mk_contract(db_client, headers, "C-03", projectName="alpha 工程")
 
     def codes(params: dict[str, object]) -> list[str]:
@@ -165,7 +176,8 @@ def test_contracts_list_filters(db_client: TestClient, bearer: str) -> None:
         assert body["pageSize"] == 20  # 缺省 20 镜像（非 catalog 的 ??size）
         return [r["contractCode"] for r in body["items"]]
 
-    # ORDER BY updated_at DESC, contract_code（now_iso 微秒精度下创建序即 DESC 序）
+    # ORDER BY updated_at DESC, contract_code（创建步 sleep 跨 Windows 15.6ms
+    # 时钟 tick，updated_at 严格递减→创建序即 DESC 序；见 _CREATE_GAP_S 注）
     assert codes({}) == ["C-03", "C-02", "C-01"]
     # keyword 大小写不敏感（project_name 命中）
     assert codes({"keyword": "alpha"}) == ["C-03"]
@@ -234,6 +246,7 @@ def test_receipts_crud_roundtrip(db_client: TestClient, bearer: str) -> None:
     assert got.status_code == _OK, got.text
     assert got.json()["commissionCode"] == "REC-A"
 
+    sleep(_CREATE_GAP_S)
     _mk_receipt(db_client, headers, "REC-B", cid)
     lst = db_client.get("/api/receipts", headers=headers).json()
     assert [r["commissionCode"] for r in lst["items"]] == ["REC-B", "REC-A"]  # updated_at DESC
@@ -299,6 +312,7 @@ def test_receipts_three_state_filter(db_client: TestClient, bearer: str) -> None
     _mk_category(db_client)
     cid = str(_mk_contract(db_client, headers, "CTX-F")["id"])
     _mk_receipt(db_client, headers, "REC-F1", cid)
+    sleep(_CREATE_GAP_S)
     _mk_receipt(db_client, headers, "REC-F2", cid)
 
     def codes(params: dict[str, object]) -> list[str]:
@@ -333,6 +347,7 @@ def test_samples_crud_and_ext(db_client: TestClient, bearer: str) -> None:
     s1 = _mk_sample(db_client, headers, "S-1", rid, ext={"depth": "5m"}, sampleName="试块A")
     assert s1["id"].startswith("S-")
     assert s1["ext"] == {"depth": "5m"}
+    sleep(_CREATE_GAP_S)
     s2 = _mk_sample(db_client, headers, "S-2", rid)
     assert s2["ext"] == {}  # ext 缺省镜像
 
